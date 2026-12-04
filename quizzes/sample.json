@@ -1,0 +1,44 @@
+{
+  "title": "Sample quiz",
+  "questions": [
+    {
+      "type": "single",
+      "question": "What is the capital of Australia?",
+      "answers": ["Sydney", "Canberra", "Melbourne", "Perth"],
+      "correct": 1
+    },
+    {
+      "type": "multiple",
+      "question": "Which of these are mammals?",
+      "answers": ["Dolphin", "Shark", "Bat", "Penguin"],
+      "correct": [0, 2]
+    },
+    {
+      "type": "truefalse",
+      "question": "A tomato is botanically a fruit.",
+      "correct": true,
+      "time": 10
+    },
+    {
+      "type": "text",
+      "question": "What animal says woof?",
+      "answers": ["dog", "puppy"]
+    },
+    {
+      "type": "number",
+      "question": "How many wheels does a car have?",
+      "correct": 4,
+      "tolerance": 0
+    },
+    {
+      "type": "order",
+      "question": "Closest to the Sun first.",
+      "answers": ["Mercury", "Venus", "Earth", "Mars"]
+    },
+    {
+      "type": "poll",
+      "question": "Best pizza topping?",
+      "answers": ["Pepperoni", "Mushroom", "Pineapple"]
+    }
+  ]
+}

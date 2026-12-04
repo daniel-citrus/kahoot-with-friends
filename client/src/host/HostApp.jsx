@@ -109,7 +109,7 @@ export function HostApp() {
 
   return (
     <>
-      <div className="grid h-dvh grid-rows-[auto_1fr] gap-[2vh] px-[3vw] pt-[2.2vh] pb-[3vh]">
+      <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)_auto] gap-[2vh] px-[3vw] pt-[2.2vh] pb-[3vh]">
         {/* The logo bar and the buttons stay put while slides change under them */}
         <header className="flex min-h-[5vh] items-center justify-between gap-[2vw] [view-transition-name:header]">
           <Logo title={title} className="text-[clamp(1.4rem,2.4vw,2.6rem)]" />
@@ -135,7 +135,8 @@ export function HostApp() {
         {phase === 'podium' && <Podium state={state} />}
 
         {state && (
-          <div className="fixed right-[3vw] bottom-[3vh] z-10 flex items-center gap-[1vw] text-[clamp(1rem,1.6vw,1.8rem)] [view-transition-name:controls]">
+          // The buttons get their own strip at the bottom, so nothing on the screen can run under them
+          <div className="flex items-center justify-end gap-[1vw] text-[clamp(1rem,1.6vw,1.8rem)] [view-transition-name:controls]">
             {/* Pausing only stops the clock; everything stays on screen */}
             {canPause && (
               <button type="button" onClick={() => togglePause.current()} className={`${QUIET_BUTTON} px-[1.1em] py-[0.6em]`}>

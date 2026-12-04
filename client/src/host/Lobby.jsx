@@ -24,7 +24,7 @@ export function Lobby({ state, setup }) {
           {players.length === 0 && (
             <p className="text-[clamp(1rem,1.5vw,1.6rem)]">Players appear here as they join.</p>
           )}
-          <ul className="flex max-h-[46vh] flex-wrap gap-[0.6em] overflow-auto pb-[10vh] text-[clamp(1rem,1.7vw,1.9rem)]">
+          <ul className="flex max-h-[46vh] flex-wrap gap-[0.6em] overflow-auto pb-2 text-[clamp(1rem,1.7vw,1.9rem)]">
             {players.map((p) => (
               <li
                 key={p.id}

@@ -49,7 +49,7 @@ const STEPS = {
 export function Podium({ state }) {
   const [first, second, third] = state.podium;
   return (
-    <section className="grid grid-rows-[auto_1fr_auto] justify-items-center gap-[2vh] pb-[10vh]" aria-labelledby="podium-title">
+    <section className="grid grid-rows-[auto_1fr_auto] justify-items-center gap-[2vh]" aria-labelledby="podium-title">
       <h1 id="podium-title" className={TITLE}>
         Final results
       </h1>

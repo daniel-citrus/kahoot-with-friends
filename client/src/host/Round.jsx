@@ -25,7 +25,7 @@ export function Round({ state }) {
   const revealed = phase === 'reveal';
 
   return (
-    <section className="grid min-h-0 grid-cols-[minmax(0,1fr)_clamp(220px,20vw,380px)] gap-[2.4vw] pb-[9vh]">
+    <section className="grid min-h-0 grid-cols-[minmax(0,1fr)_clamp(220px,20vw,380px)] gap-[2.4vw]">
       <div className={`grid min-h-0 gap-[2.4vh] ${intro ? 'grid-rows-[1fr_auto] items-center' : 'grid-rows-[auto_1fr_auto_auto]'}`}>
         <QuestionSign key={q.index} q={q} intro={intro} />
         {intro ? (
@@ -54,13 +54,13 @@ export function Round({ state }) {
 function QuestionSign({ q, intro }) {
   return (
     <header
-      className={`relative mt-[1.4vh] w-[min(100%,60ch)] justify-self-center rounded-[22px] border-4 border-ink bg-paper px-[2.4vw] pt-[2.6vh] pb-[2.2vh] shadow-[0_8px_0_var(--color-ink)] ${intro && !transitionsOn() ? 'animate-intro-in' : ''}`}
+      className={`relative mt-[1.4vh] w-full rounded-[22px] border-4 border-ink bg-paper px-[2.4vw] pt-[2.6vh] pb-[2.2vh] shadow-[0_8px_0_var(--color-ink)] ${intro && !transitionsOn() ? 'animate-intro-in' : ''}`}
     >
       <p className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[55%] rounded-full bg-ink px-[0.9em] py-[0.15em] text-[clamp(0.85rem,1.25vw,1.4rem)] font-semibold whitespace-nowrap text-paper">
         {TYPE_LABELS[q.type]}
       </p>
       <h1
-        className={`text-center leading-[1.08] font-semibold text-balance ${intro ? 'text-[clamp(2rem,4.6vw,5.8rem)]' : 'text-[clamp(1.6rem,3.2vw,4rem)]'}`}
+        className={`text-center leading-[1.08] font-semibold text-balance ${intro ? 'text-[clamp(2rem,4.6vw,5.8rem)]' : 'text-[clamp(1.6rem,min(3.2vw,5.2vh),4rem)]'}`}
       >
         {q.text}
       </h1>
@@ -97,22 +97,23 @@ function Chart({ q, counts }) {
   const max = Math.max(...counts);
   if (max === 0) {
     return (
-      <p className="rounded-full border-3 border-ink bg-paper px-[1.2em] py-[0.4em] text-[clamp(1.1rem,2vw,2.2rem)] font-semibold shadow-drop-sm">
+      <p className="rounded-full border-3 border-ink bg-paper px-[1.2em] py-[0.4em] text-[min(clamp(1.1rem,2vw,2.2rem),30cqh)] font-semibold shadow-drop-sm">
         {isPoll ? 'No votes this time' : 'Nobody answered in time'}
       </p>
     );
   }
   return (
-    <figure className="m-0 grid h-full max-h-[36vh] min-h-[min(160px,100cqh)] grid-rows-[auto_1fr] justify-items-center gap-[1.2vh]">
-      <figcaption className="text-[clamp(0.95rem,1.4vw,1.5rem)] font-semibold">
+    // Everything inside scales down with the space left (cqh), so the chart always fits above the answers
+    <figure className="m-0 grid h-full max-h-[36vh] min-h-0 grid-rows-[auto_minmax(0,1fr)] justify-items-center gap-[min(1.2vh,3cqh)]">
+      <figcaption className="text-[min(clamp(0.95rem,1.4vw,1.5rem),10cqh)] font-semibold">
         {isPoll ? 'Votes for each answer' : 'How many picked each answer'}
       </figcaption>
       <ul className="flex h-full min-h-0 items-end gap-[1.6vw]">
         {counts.map((count, i) => {
           const faded = !isPoll && !q.correct.includes(i);
           return (
-            <li key={i} className="grid h-full w-[clamp(48px,7vw,140px)] grid-rows-[auto_1fr_auto] justify-items-center gap-[0.8vh]">
-              <span className="font-display text-[clamp(1.2rem,2.2vw,2.6rem)] leading-none">
+            <li key={i} className="grid h-full w-[clamp(48px,7vw,140px)] grid-rows-[auto_minmax(0,1fr)_auto] justify-items-center gap-[min(0.8vh,2cqh)]">
+              <span className="font-display text-[min(clamp(1.2rem,2.2vw,2.6rem),16cqh)] leading-none">
                 <span className="sr-only">{LETTERS[i]}, {q.options[i]}: </span>
                 {count}
               </span>
@@ -126,7 +127,7 @@ function Chart({ q, counts }) {
               </span>
               <span
                 aria-hidden="true"
-                className={`grid aspect-square w-[2.1em] place-items-center rounded-full font-display text-[clamp(0.9rem,1.4vw,1.6rem)] leading-none text-paper ${faded ? 'bg-ink/30' : 'bg-ink'}`}
+                className={`grid aspect-square w-[2.1em] place-items-center rounded-full font-display text-[min(clamp(0.9rem,1.4vw,1.6rem),9cqh)] leading-none text-paper ${faded ? 'bg-ink/30' : 'bg-ink'}`}
               >
                 {LETTERS[i]}
               </span>
@@ -145,7 +146,8 @@ const PROMPTS = {
 
 function Options({ q, revealed }) {
   const correct = q.correct ?? [];
-  // Full-sentence answers get a size smaller, so four of them still leave room for the timer
+  // Full-sentence answers get a size smaller, so four of them still leave room for the timer. Sizes
+  // follow the screen's width but stop at what its height allows, for wide, short windows.
   const long = q.options?.some((text) => text.length > 60);
   let tiles;
   if (PROMPTS[q.type]) {
@@ -166,7 +168,7 @@ function Options({ q, revealed }) {
     });
   }
   return (
-    <ol className={`grid grid-cols-2 gap-x-[1.4vw] gap-y-[1.6vh] ${long ? 'text-[clamp(1rem,1.75vw,2.3rem)]' : 'text-[clamp(1.1rem,2.1vw,2.7rem)]'}`}>
+    <ol className={`grid grid-cols-2 gap-x-[1.4vw] gap-y-[1.6vh] ${long ? 'text-[clamp(1rem,min(1.75vw,2.9vh),2.3rem)]' : 'text-[clamp(1.1rem,min(2.1vw,3.4vh),2.7rem)]'}`}>
       {tiles}
     </ol>
   );

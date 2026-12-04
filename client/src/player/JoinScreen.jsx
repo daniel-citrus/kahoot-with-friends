@@ -1,14 +1,74 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Logo } from '../shared/Emblem.jsx';
 import { BUTTON, INPUT } from '../shared/palette.js';
+import { CharacterGrid } from './CharacterGrid.jsx';
 import { NAME_KEY, store } from './storage.js';
 
 const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
-export function JoinScreen({ title, error, busy, onJoin }) {
+// Joining takes two steps: a name, then a character. Tapping a character joins the game.
+export function JoinScreen({ title, join, taken, onJoin }) {
   const [name, setName] = useState(() => store.get(NAME_KEY) ?? '');
+  const [step, setStep] = useState('name');
+  const [picked, setPicked] = useState(null);
+  const backToName = useRef(false); // focus the name box when it comes back
+  const nameError = join.field === 'character' ? '' : join.error;
+
+  // The server turned the name down (someone has it), so ask again
+  useEffect(() => {
+    if (join.field !== 'name') return;
+    backToName.current = true;
+    setStep('name');
+  }, [join]);
+
+  if (step === 'character') {
+    const pick = (id) => {
+      if (join.busy) return;
+      setPicked(id);
+      onJoin(name, id);
+    };
+    const back = () => {
+      backToName.current = true;
+      setStep('name');
+    };
+    return (
+      <CharacterStep name={name} taken={taken} picking={join.busy ? picked : null} error={join.field === 'character' ? join.error : ''} onPick={pick} onBack={back} />
+    );
+  }
+
+  return <NameStep title={title} name={name} setName={setName} error={nameError} backToName={backToName} onNext={() => setStep('character')} />;
+}
+
+function CharacterStep({ name, taken, picking, error, onPick, onBack }) {
+  const heading = useRef();
+  useEffect(() => heading.current.focus(), []); // so screen readers hear the new step
+  return (
+    <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col gap-4 px-4 pt-5 pb-6">
+      <button type="button" onClick={onBack} className="self-start font-semibold underline underline-offset-4">
+        Change name
+      </button>
+      <div>
+        <h1 ref={heading} tabIndex={-1} className="text-[clamp(2rem,10vw,2.8rem)] leading-none font-bold outline-none">
+          Pick your character
+        </h1>
+        <p className="mt-2 text-lg">Howdy, {name}! Tap who you want to be.</p>
+      </div>
+      <CharacterGrid taken={taken} picking={picking} onPick={onPick} />
+      <p role="alert" className="min-h-[1.4em] font-semibold text-bow-deep">
+        {error}
+      </p>
+    </main>
+  );
+}
+
+function NameStep({ title, name, setName, error, backToName, onNext }) {
   const [blank, setBlank] = useState(false);
   const input = useRef();
+  useEffect(() => {
+    if (!backToName.current) return;
+    backToName.current = false;
+    input.current.focus();
+  }, [backToName]);
   // Size the logo so its longest word fits the phone's width.
   const longestWord = Math.max(3, ...title.split(/\s+/).map((word) => word.length));
 
@@ -17,7 +77,8 @@ export function JoinScreen({ title, error, busy, onJoin }) {
     const clean = name.trim();
     setBlank(!clean);
     if (!clean) return input.current.focus();
-    onJoin(clean);
+    setName(clean);
+    onNext();
   };
 
   return (
@@ -41,12 +102,12 @@ export function JoinScreen({ title, error, busy, onJoin }) {
           maxLength={16}
           autoComplete="nickname"
           autoCapitalize="words"
-          enterKeyHint="go"
+          enterKeyHint="next"
           spellCheck={false}
           className={INPUT}
         />
-        <button type="submit" disabled={busy} className={`${BUTTON} mt-2 px-4 py-[0.7em] text-[1.3rem]`}>
-          Join game
+        <button type="submit" className={`${BUTTON} mt-2 px-4 py-[0.7em] text-[1.3rem]`}>
+          Next: pick a character
         </button>
         <p role="alert" className="min-h-[1.4em] font-semibold text-bow-deep">
           {blank ? 'Enter a name to join.' : error}

@@ -1,5 +1,13 @@
 import { socket } from '../shared/socket.js';
 import { plural } from '../shared/format.js';
+import { CharacterArt } from '../shared/CharacterArt.jsx';
+
+// Character cards start big and shrink as the room fills up, so everyone fits without scrolling.
+function cardSize(count) {
+  if (count <= 6) return 'text-[clamp(1rem,1.6vw,1.8rem)] [--card:min(9vw,16vh)]';
+  if (count <= 12) return 'text-[clamp(0.95rem,1.45vw,1.6rem)] [--card:min(7vw,12vh)]';
+  return 'text-[clamp(0.85rem,1.2vw,1.35rem)] [--card:min(5.2vw,9vh)]';
+}
 
 export function Lobby({ state, setup }) {
   const players = state.players;
@@ -24,22 +32,31 @@ export function Lobby({ state, setup }) {
           {players.length === 0 && (
             <p className="text-[clamp(1rem,1.5vw,1.6rem)]">Players appear here as they join.</p>
           )}
-          <ul className="flex max-h-[46vh] flex-wrap gap-[0.6em] overflow-auto pb-2 text-[clamp(1rem,1.7vw,1.9rem)]">
+          {/* Each player is their character over a name tag */}
+          <ul
+            className={`flex max-h-[46vh] flex-wrap gap-x-[1.2vw] gap-y-[1.6vh] overflow-auto pt-[0.4em] pb-2 ${cardSize(players.length)}`}
+          >
             {players.map((p) => (
               <li
                 key={p.id}
                 title={p.connected ? '' : 'Disconnected'}
-                className={`inline-flex animate-chip-in items-center gap-[0.3em] rounded-full border-3 border-ink bg-paper py-[0.25em] pr-[0.35em] pl-[0.9em] font-semibold shadow-drop-sm ${p.connected ? '' : 'opacity-50'}`}
+                className={`flex w-max animate-chip-in flex-col items-center ${p.connected ? '' : 'opacity-50 grayscale'}`}
               >
-                <span>{p.name}</span>
-                <button
-                  type="button"
-                  aria-label={`Remove ${p.name}`}
-                  onClick={() => socket.emit('host:kick', { id: p.id })}
-                  className="grid size-[1.4em] place-items-center rounded-full text-[0.9em] leading-none opacity-45 hover:bg-ink/10 hover:opacity-100 focus-visible:bg-ink/10 focus-visible:opacity-100"
-                >
-                  ✕
-                </button>
+                <span className="relative">
+                  {/* Keyed by character, so a swap pops the new one in */}
+                  <CharacterArt key={p.character} id={p.character} className="w-(--card) animate-chip-in" />
+                  <button
+                    type="button"
+                    aria-label={`Remove ${p.name}`}
+                    onClick={() => socket.emit('host:kick', { id: p.id })}
+                    className="absolute -top-[0.3em] -right-[0.3em] grid size-[1.5em] place-items-center rounded-full border-2 border-ink/40 bg-paper text-[0.75em] leading-none opacity-60 hover:border-ink hover:opacity-100 focus-visible:opacity-100"
+                  >
+                    ✕
+                  </button>
+                </span>
+                <span className="-mt-[0.5em] max-w-[max(var(--card),9em)] truncate rounded-full border-3 border-ink bg-paper px-[0.65em] py-[0.05em] font-semibold shadow-drop-sm">
+                  {p.name}
+                </span>
               </li>
             ))}
           </ul>

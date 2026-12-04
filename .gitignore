@@ -4,3 +4,4 @@ dist/
 *.tmp
 .impeccable/
 .DS_Store
+media/

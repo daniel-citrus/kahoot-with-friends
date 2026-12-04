@@ -10,12 +10,14 @@ npm start
 ```
 
 1. Open **http://localhost:3000/host** on the screen everyone can see.
-2. Players scan the QR code (or type the address shown under it). Phones must be on the same Wi-Fi as the host computer.
+2. Players scan the QR code (or type the address shown under it), type a name and tap a character. Phones must be on the same Wi-Fi as the host computer.
 3. Pick a question bank and press **Start quiz**.
 
 Once the quiz starts it runs by itself: each question counts down, the answer shows for a few seconds, then the scoreboard, then the next question. A bar under each of those screens fills up as its time runs out. Press the button in the corner (or Space, Enter or the right arrow key) to skip ahead.
 
 **Pause** with the button beside it or the P key, and press it again to resume. The clock stops but the big screen stays as it is. Phones show a paused screen and nobody can answer until you resume. Paused time doesn't count against anyone's speed.
+
+**Characters:** each player is one of 16 characters, shown beside their name everywhere: the lobby, the player list during questions, the scoreboard, the podium and their own phone. Each character belongs to one player, so ones already picked are greyed out on the phone with that player's name. Players can switch characters until the quiz starts. With more than 16 players, characters get shared.
 
 **Sound** comes from the big screen only, so the room hears one speaker instead of every phone. Browsers keep a page silent until it's clicked, so click once on the host screen (picking a question bank counts). The speaker button at the top right, or the M key, turns sound off and on, and the host screen remembers your choice.
 
@@ -114,6 +116,7 @@ This runs the server with the app served through Vite, so edits to the screens s
 - `server.js`: the game: phases, timers, scoring and the Socket.IO events
 - `lib/questions.js`: question types: checking, shuffling and grading (shared by the server, the setup tool and the phones)
 - `lib/store.js`: reading and writing `config.json` and `quizzes/`
+- `lib/characters.js`: the characters players pick from. Each one's picture is `client/public/characters/<id>.webp` (320×320 with a transparent background); add both to add a character.
 - `setup.js`: the terminal setup tool
 - `client/`: the React + Tailwind app. `host.html` is the big screen, `index.html` the phone. Colors, fonts and animations are in `client/src/styles.css`.
 - `client/public/sfx/`: the sound effects, from [Mixkit](https://mixkit.co/free-sound-effects/) (free to use, no credit needed). Which sound plays when, and how loud, is in `client/src/host/sounds.js`.

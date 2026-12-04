@@ -4,9 +4,11 @@ import { useFrame } from '../shared/hooks.js';
 import { fmt, nextStep } from '../shared/format.js';
 import { OPTION_COLORS } from '../shared/palette.js';
 import { PauseIcon } from '../shared/PauseIcon.jsx';
+import { CharacterArt } from '../shared/CharacterArt.jsx';
 import { ID_KEY, NAME_KEY, store } from './storage.js';
 import { messageFor } from './messages.js';
 import { JoinScreen } from './JoinScreen.jsx';
+import { LobbyScreen } from './LobbyScreen.jsx';
 import { AnswerScreen } from './AnswerScreen.jsx';
 import { PointsTally } from './PointsTally.jsx';
 
@@ -32,12 +34,14 @@ export function PlayerApp() {
   const [online, setOnline] = useState(true);
   const [title, setTitle] = useState('');
   const [state, setState] = useState(null);
-  const [join, setJoin] = useState(null); // { error, busy } while the join form is showing
+  const [join, setJoin] = useState(null); // { error, field, busy } while the join form is showing
+  const [taken, setTaken] = useState([]); // who has which character
   const playerId = useRef(store.get(ID_KEY));
 
-  const showJoin = useCallback((error = '') => {
+  // `field` says which step the error is about: 'name' or 'character'
+  const showJoin = useCallback((error = '', field = null) => {
     setState(null);
-    setJoin({ error, busy: false });
+    setJoin({ error, field, busy: false });
   }, []);
 
   const handleJoin = useCallback(
@@ -49,7 +53,7 @@ export function PlayerApp() {
       }
       playerId.current = null;
       store.remove(ID_KEY);
-      showJoin(res.error === 'expired' ? '' : res.error);
+      showJoin(res.error === 'expired' ? '' : res.error, res.field);
     },
     [showJoin],
   );
@@ -79,6 +83,7 @@ export function PlayerApp() {
     socket.on('disconnect', onDisconnect);
     socket.on('meta', onMeta);
     socket.on('kicked', onKicked);
+    socket.on('characters', setTaken);
     socket.on('state', onState);
     if (socket.connected) onConnect();
     else socket.connect();
@@ -87,14 +92,15 @@ export function PlayerApp() {
       socket.off('disconnect', onDisconnect);
       socket.off('meta', onMeta);
       socket.off('kicked', onKicked);
+      socket.off('characters', setTaken);
       socket.off('state', onState);
     };
   }, [handleJoin, showJoin]);
 
-  const submitJoin = (name) => {
+  const submitJoin = (name, character) => {
     store.set(NAME_KEY, name);
-    setJoin({ error: '', busy: true });
-    socket.emit('player:join', { name }, handleJoin);
+    setJoin({ error: '', field: null, busy: true });
+    socket.emit('player:join', { name, character }, handleJoin);
   };
 
   const answer = (choice) => {
@@ -109,6 +115,7 @@ export function PlayerApp() {
   const tone = paused ? null : (msg?.tone ?? null);
   let screen = 'connecting';
   if (join) screen = 'join';
+  else if (state?.phase === 'lobby') screen = 'lobby';
   else if (state) screen = msg ? 'message' : 'answer';
 
   useEffect(() => {
@@ -123,7 +130,10 @@ export function PlayerApp() {
         <header
           className={`flex items-center justify-between gap-3 border-b-3 px-4 py-3 text-[1.05rem] font-semibold ${!tone ? 'border-ink bg-paper' : `border-transparent ${DARK_TONES.includes(tone) ? 'bg-ink/25' : 'bg-white/35'}`}`}
         >
-          <span className="truncate">{state.me.name}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <CharacterArt id={state.me.character} className="-my-1.5 w-9" />
+            <span className="truncate">{state.me.name}</span>
+          </span>
           <span className="flex-none font-bold tabular-nums">
             <span className="sr-only">Your score: </span>
             {fmt(state.me.score)}
@@ -136,7 +146,8 @@ export function PlayerApp() {
           <p>Connecting to the game…</p>
         </main>
       )}
-      {screen === 'join' && <JoinScreen title={title} error={join.error} busy={join.busy} onJoin={submitJoin} />}
+      {screen === 'join' && <JoinScreen title={title} join={join} taken={taken} onJoin={submitJoin} />}
+      {screen === 'lobby' && <LobbyScreen me={state.me} taken={taken} />}
       {(screen === 'answer' || screen === 'message') && (
         // Inert while paused, but still mounted so a half-made answer survives the pause
         <div inert={paused} className="flex flex-1 flex-col">
@@ -195,6 +206,7 @@ function MessageScreen({ msg }) {
     <main aria-live="polite" className="flex flex-1 flex-col items-center justify-center gap-3.5 overflow-x-clip px-4 pt-5 pb-6 text-center">
       {/* A new key remounts the parts, replaying their entrance only when the message changes */}
       <Fragment key={JSON.stringify(msg)}>
+        {msg.character && <CharacterArt id={msg.character} className="w-[min(44vw,190px)] animate-rise-in" />}
         {msg.badge != null && (
           <span className="inline-grid h-[92px] min-w-[92px] animate-rise-in place-items-center rounded-full border-4 border-ink bg-paper px-[18px] font-display text-[2.6rem] leading-none text-ink shadow-drop">
             {msg.badge}

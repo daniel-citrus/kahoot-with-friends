@@ -69,8 +69,6 @@ function revealMessage({ me, result, answer, question: q }) {
 export function messageFor(state) {
   const { phase, me, question: q } = state;
   switch (phase) {
-    case 'lobby':
-      return { title: 'Howdy, partner!', body: 'You’re in. Watch the big screen. The game starts soon.' };
     case 'intro':
       return { badge: String(q.index + 1), title: 'Get ready', body: INTRO_HINTS[q.type] };
     case 'question':
@@ -86,6 +84,7 @@ export function messageFor(state) {
       };
     case 'podium':
       return {
+        character: me.character,
         big: ordinal(me.rank),
         title: me.rank === 1 ? 'You won!' : me.rank <= 3 ? 'You made the podium' : 'Good game',
         body: `You finished with ${fmt(me.score)} points.`,

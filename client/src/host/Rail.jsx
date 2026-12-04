@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { fmt, plural } from '../shared/format.js';
 import { prefersReducedMotion } from '../shared/hooks.js';
+import { CharacterArt } from '../shared/CharacterArt.jsx';
 
 const ROW_LOOK = {
   idle: 'border-transparent bg-white/10',
@@ -16,6 +17,18 @@ const DOT_LOOK = {
   answered: 'border-ink bg-star',
   right: 'border-ink bg-ink text-cactus',
   wrong: 'border-ink bg-bow text-paper',
+};
+
+const ROW_SIZE = {
+  roomy: 'px-[0.6em] py-[0.55em] text-[clamp(0.9rem,1.3vw,1.45rem)]',
+  normal: 'px-[0.6em] py-[0.4em] text-[clamp(0.9rem,1.3vw,1.45rem)]',
+  // Follows the screen's height too, so 16 players fit on a short window
+  dense: 'px-[0.5em] py-[0.15em] leading-[1.2] text-[clamp(0.7rem,min(1.05vw,1.85vh),1.15rem)]',
+};
+const CHARACTER_SIZE = {
+  roomy: '-my-[0.5em] w-[2.4em]',
+  normal: '-my-[0.3em] w-[1.8em]',
+  dense: '-my-[0.2em] w-[1.4em]',
 };
 
 function statusOf(p, phase) {
@@ -46,7 +59,8 @@ export function Rail({ state }) {
   const rows = useRef(new Map()); // player id → row element
   const lastTops = useRef(new Map());
   const lastStatus = useRef(new Map());
-  const dense = players.length > 12;
+  // Rows shrink as players join: roomy with big characters for a small group, tight past 12
+  const size = players.length > 12 ? 'dense' : players.length > 8 ? 'normal' : 'roomy';
 
   // Slide rows from where they were to their new rank, and pop a row when its player answers.
   useLayoutEffect(() => {
@@ -82,7 +96,7 @@ export function Rail({ state }) {
       <h2 id="rail-title" aria-live="polite" className="text-[clamp(0.95rem,1.35vw,1.5rem)] font-semibold tabular-nums">
         {railTitle(state)}
       </h2>
-      <ol className="grid min-h-0 content-start gap-[0.8vh] overflow-hidden">
+      <ol className={`grid min-h-0 content-start overflow-hidden ${size === 'dense' ? 'gap-[0.5vh]' : 'gap-[0.8vh]'}`}>
         {players.map((p) => {
           const status = statusOf(p, phase);
           const label = {
@@ -95,14 +109,21 @@ export function Rail({ state }) {
             <li
               key={p.id}
               ref={(el) => (el ? rows.current.set(p.id, el) : rows.current.delete(p.id))}
-              className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[0.55em] rounded-xl border-2 font-semibold transition-colors duration-250 ${ROW_LOOK[status]} ${p.connected ? '' : 'opacity-45'} ${dense ? 'px-[0.5em] py-[0.2em] text-[clamp(0.8rem,1.05vw,1.15rem)]' : 'px-[0.6em] py-[0.4em] text-[clamp(0.9rem,1.3vw,1.45rem)]'}`}
+              className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[0.55em] rounded-xl border-2 font-semibold transition-colors duration-250 ${ROW_LOOK[status]} ${p.connected ? '' : 'opacity-45'} ${ROW_SIZE[size]}`}
             >
-              <span
-                role={label ? 'img' : undefined}
-                aria-label={label}
-                className={`grid aspect-square w-[1.4em] place-items-center rounded-full border-2 text-[0.8em] leading-none transition-colors duration-250 ${DOT_LOOK[status]}`}
-              >
-                {{ right: '✓', wrong: '✕' }[status] ?? ''}
+              {/* The character spills into the row's padding so rows stay as short as the text; the
+                  status dot sits on its corner */}
+              <span className={`relative ${CHARACTER_SIZE[size]}`}>
+                <CharacterArt id={p.character} className="w-full" />
+                {status !== 'idle' && (
+                  <span
+                    role="img"
+                    aria-label={label}
+                    className={`absolute -right-[0.35em] -bottom-[0.15em] grid aspect-square w-[1.6em] place-items-center rounded-full border-2 text-[0.6em] leading-none transition-colors duration-250 ${DOT_LOOK[status]} ${status === 'waiting' ? 'bg-denim-deep' : ''}`}
+                  >
+                    {{ right: '✓', wrong: '✕' }[status] ?? ''}
+                  </span>
+                )}
               </span>
               <span className="truncate">{p.name}</span>
               <span className="font-bold tabular-nums">{status === 'right' ? `+${fmt(p.result.points)}` : fmt(p.score)}</span>

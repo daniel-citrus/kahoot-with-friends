@@ -8,6 +8,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ROOT, QUIZ_DIR, loadConfig, readBanks } from './lib/store.js';
 import { cleanAnswer, isRight, joinWords, playable } from './lib/questions.js';
+import { CHARACTERS, characterById } from './lib/characters.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const DEV = process.argv.includes('--dev'); // npm run dev: serve the client through Vite with live reload
@@ -98,6 +99,17 @@ const assignRanks = (key) => ranked().forEach((p, i) => (p[key] = i + 1));
 const connectedPlayers = () => [...game.players.values()].filter((p) => p.connected);
 // A player's standing at the start of a quiz.
 const freshStats = () => ({ score: 0, streak: 0, rank: 0, prevRank: 0, answer: null, result: null });
+
+// Why `player` (or a newcomer) can't be character `id`, or null when they can. Each character
+// belongs to one player, until there are more players than characters and they have to share.
+function characterProblem(id, player = null) {
+  const character = characterById(id);
+  if (!character) return 'Pick a character.';
+  const others = [...game.players.values()].filter((p) => p !== player);
+  const holder = others.find((p) => p.character === id);
+  const anyFree = CHARACTERS.some((c) => !others.some((p) => p.character === c.id));
+  return holder && anyFree ? `${holder.name} is already ${character.name}. Pick another one.` : null;
+}
 
 function everyoneAnswered() {
   const active = connectedPlayers();
@@ -301,7 +313,7 @@ function commonView() {
 }
 
 // The part of a player every list shows.
-const card = ({ id, name, score }) => ({ id, name, score });
+const card = ({ id, name, character, score }) => ({ id, name, character, score });
 
 function hostView(order = ranked()) {
   const active = connectedPlayers();
@@ -358,7 +370,18 @@ function playerView(p, order) {
   };
 }
 
+// Who has which character, for phones picking one (including phones that haven't joined yet).
+const takenView = () => [...game.players.values()].map((p) => ({ character: p.character, player: p.name }));
+let lastTaken = '';
+
 function broadcast() {
+  // Sent to every socket, so only when it changed; new sockets get it when they connect.
+  const taken = takenView();
+  const takenJson = JSON.stringify(taken);
+  if (takenJson !== lastTaken) {
+    lastTaken = takenJson;
+    io.emit('characters', taken);
+  }
   const order = ranked();
   io.to('host').emit('state', hostView(order));
   for (const p of game.players.values()) {
@@ -403,6 +426,7 @@ io.on('connection', (socket) => {
     });
 
   socket.emit('meta', metaView());
+  socket.emit('characters', takenView());
 
   socket.on('host:hello', () => {
     socket.join('host');
@@ -431,19 +455,25 @@ io.on('connection', (socket) => {
     revealOrBroadcast();
   });
 
+  // A new player sends a name and a character; a returning one just their id.
   socket.on('player:join', (payload, ack) => {
     if (typeof ack !== 'function') return;
-    const { name, playerId } = payload ?? {};
+    const { name, playerId, character } = payload ?? {};
     let player = playerId ? game.players.get(playerId) : null;
 
     if (!player) {
       if (!name) return ack({ ok: false, error: 'expired' });
       const clean = cleanName(name);
-      if (!clean) return ack({ ok: false, error: 'Enter a name to join.' });
+      if (!clean) return ack({ ok: false, error: 'Enter a name to join.', field: 'name' });
       const sameName = [...game.players.values()].find((p) => p.name.toLowerCase() === clean.toLowerCase());
-      if (sameName?.connected) return ack({ ok: false, error: `Someone is already playing as ${sameName.name}. Pick another name.` });
+      if (sameName?.connected) {
+        return ack({ ok: false, error: `Someone is already playing as ${sameName.name}. Pick another name.`, field: 'name' });
+      }
+      const problem = characterProblem(character, sameName);
+      if (problem) return ack({ ok: false, error: problem, field: 'character' });
       // A disconnected player with this name is most likely the same person on a fresh tab: give their score back.
       player = sameName ?? { id: randomUUID(), name: clean, ...freshStats() };
+      player.character = character;
       game.players.set(player.id, player);
     }
 
@@ -451,6 +481,18 @@ io.on('connection', (socket) => {
     player.connected = true;
     socket.data.playerId = player.id;
     ack({ ok: true, playerId: player.id });
+    broadcast();
+  });
+
+  // Players can swap characters until the game starts.
+  socket.on('player:character', ({ character } = {}, ack) => {
+    const player = game.players.get(socket.data.playerId);
+    if (!player || typeof ack !== 'function') return;
+    if (game.phase !== 'lobby') return ack({ ok: false, error: 'The game has started, so characters are locked in.' });
+    const problem = characterProblem(character, player);
+    if (problem) return ack({ ok: false, error: problem });
+    player.character = character;
+    ack({ ok: true });
     broadcast();
   });
 

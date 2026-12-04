@@ -7,6 +7,8 @@ import { BUTTON, QUIET_BUTTON } from '../shared/palette.js';
 import { Lobby } from './Lobby.jsx';
 import { Round } from './Round.jsx';
 import { Leaderboard, Podium } from './Results.jsx';
+import { SoundButton } from './SoundButton.jsx';
+import { cueChange, initSounds, toggleSound } from './sounds.js';
 import { changeSlide, slideOf } from './transitions.js';
 
 const ROUND_PHASES = ['intro', 'question', 'reveal'];
@@ -33,6 +35,7 @@ export function HostApp() {
   const swapping = useRef(false); // a new slide is waiting for the browser to picture the old one
 
   useEffect(() => {
+    initSounds();
     const onConnect = () => {
       setOnline(true);
       socket.emit('host:hello');
@@ -44,6 +47,7 @@ export function HostApp() {
       document.title = `${title} host`;
     };
     const onState = (next) => {
+      cueChange(latest.current, next);
       latest.current = withDeadline(next);
       if (swapping.current) return; // the slide change under way shows the newest state when it runs
       const show = () => {
@@ -98,6 +102,8 @@ export function HostApp() {
         advance.current();
       } else if (e.key === 'p' || e.key === 'P') {
         togglePause.current();
+      } else if (e.key === 'm' || e.key === 'M') {
+        toggleSound();
       }
     };
     document.addEventListener('keydown', onKey);
@@ -126,6 +132,7 @@ export function HostApp() {
                 Full screen
               </button>
             )}
+            <SoundButton />
           </div>
         </header>
 

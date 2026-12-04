@@ -17,6 +17,8 @@ Once the quiz starts it runs by itself: each question counts down, the answer sh
 
 **Pause** with the button beside it or the P key, and press it again to resume. The clock stops but the big screen stays as it is. Phones show a paused screen and nobody can answer until you resume. Paused time doesn't count against anyone's speed.
 
+**Sound** comes from the big screen only, so the room hears one speaker instead of every phone. Browsers keep a page silent until it's clicked, so click once on the host screen (picking a question bank counts). The speaker button at the top right, or the M key, turns sound off and on, and the host screen remembers your choice.
+
 Open pages reload by themselves when the server restarts, so everyone gets the latest version.
 
 `npm start` builds the app first, which takes a couple of seconds.
@@ -114,6 +116,7 @@ This runs the server with the app served through Vite, so edits to the screens s
 - `lib/store.js`: reading and writing `config.json` and `quizzes/`
 - `setup.js`: the terminal setup tool
 - `client/`: the React + Tailwind app. `host.html` is the big screen, `index.html` the phone. Colors, fonts and animations are in `client/src/styles.css`.
+- `client/public/sfx/`: the sound effects, from [Mixkit](https://mixkit.co/free-sound-effects/) (free to use, no credit needed). Which sound plays when, and how loud, is in `client/src/host/sounds.js`.
 
 ## Good to know
 

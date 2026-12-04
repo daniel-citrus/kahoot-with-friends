@@ -1,10 +1,12 @@
 import { Emblem } from '../shared/Emblem.jsx';
 import { fmt } from '../shared/format.js';
 import { StepBar } from './StepBar.jsx';
+import { transitionsOn } from './transitions.js';
 
 const TITLE = 'font-display text-[clamp(2rem,4.4vw,5.4rem)] leading-none';
 
 export function Leaderboard({ state }) {
+  const rise = !transitionsOn(); // a slide transition already brings the rows in
   return (
     <section className="grid content-start justify-items-center gap-[4vh] pt-[2vh]" aria-labelledby="board-title">
       <h1 id="board-title" className={TITLE}>
@@ -17,8 +19,8 @@ export function Leaderboard({ state }) {
             // Rows are stitched like leather tags
             <li
               key={p.id}
-              style={{ animationDelay: `${i * 70}ms` }}
-              className={`grid animate-rise-in grid-cols-[2em_1fr_auto_auto] items-center gap-[1vw] rounded-2xl border-3 border-ink px-[1.6vw] py-[1.2vh] text-[clamp(1.1rem,2.3vw,2.8rem)] font-semibold shadow-drop outline-2 -outline-offset-8 outline-ink/22 outline-dashed ${i === 0 ? 'bg-star' : 'bg-paper'}`}
+              style={rise ? { animationDelay: `${i * 70}ms` } : undefined}
+              className={`grid ${rise ? 'animate-rise-in' : ''} grid-cols-[2em_1fr_auto_auto] items-center gap-[1vw] rounded-2xl border-3 border-ink px-[1.6vw] py-[1.2vh] text-[clamp(1.1rem,2.3vw,2.8rem)] font-semibold shadow-drop outline-2 -outline-offset-8 outline-ink/22 outline-dashed ${i === 0 ? 'bg-star' : 'bg-paper'}`}
             >
               <span className="font-display tabular-nums">{p.rank}</span>
               <span className="truncate">

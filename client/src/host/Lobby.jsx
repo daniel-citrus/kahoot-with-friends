@@ -14,13 +14,6 @@ export function Lobby({ state, setup }) {
           <h1 id="join-title" className="font-display text-[clamp(2.2rem,5.2vw,6.2rem)] leading-[0.95]">
             Scan to join
           </h1>
-          <p className="text-[clamp(1.1rem,1.9vw,2.1rem)]">
-            or open{' '}
-            <span className="inline-block rounded-[10px] border-2 border-ink bg-paper px-[0.45em] font-bold wrap-anywhere text-bow-deep">
-              {setup?.joinUrl.replace(/^https?:\/\//, '')}
-            </span>{' '}
-            on your phone
-          </p>
           <QuizPicker quizzes={state.quizzes} selected={state.quizId} />
         </div>
 

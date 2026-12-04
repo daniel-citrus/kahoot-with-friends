@@ -8,6 +8,7 @@ import { ID_KEY, NAME_KEY, store } from './storage.js';
 import { messageFor } from './messages.js';
 import { JoinScreen } from './JoinScreen.jsx';
 import { AnswerScreen } from './AnswerScreen.jsx';
+import { PointsTally } from './PointsTally.jsx';
 
 // Message tones recolor the whole phone so the result reads at a glance.
 const TONE_LOOK = {
@@ -190,7 +191,8 @@ function NextUp({ state }) {
 
 function MessageScreen({ msg }) {
   return (
-    <main aria-live="polite" className="flex flex-1 flex-col items-center justify-center gap-3.5 px-4 pt-5 pb-6 text-center">
+    // Clipped sideways: a bonus stamping in starts wider than the phone
+    <main aria-live="polite" className="flex flex-1 flex-col items-center justify-center gap-3.5 overflow-x-clip px-4 pt-5 pb-6 text-center">
       {/* A new key remounts the parts, replaying their entrance only when the message changes */}
       <Fragment key={JSON.stringify(msg)}>
         {msg.badge != null && (
@@ -199,6 +201,7 @@ function MessageScreen({ msg }) {
           </span>
         )}
         <h1 className="animate-rise-in text-[clamp(2.2rem,11vw,3.4rem)] leading-none font-bold text-balance">{msg.title}</h1>
+        {msg.tally && <PointsTally {...msg.tally} />}
         {msg.big != null && (
           <p className="animate-rise-in font-display text-[clamp(3.4rem,20vw,6rem)] leading-none tabular-nums">{msg.big}</p>
         )}

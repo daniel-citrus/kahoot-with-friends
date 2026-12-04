@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { checkBoot, socket, withDeadline } from '../shared/socket.js';
 import { Logo } from '../shared/Emblem.jsx';
 import { PauseIcon, PlayIcon } from '../shared/PauseIcon.jsx';
@@ -6,6 +7,7 @@ import { BUTTON, QUIET_BUTTON } from '../shared/palette.js';
 import { Lobby } from './Lobby.jsx';
 import { Round } from './Round.jsx';
 import { Leaderboard, Podium } from './Results.jsx';
+import { changeSlide, slideOf } from './transitions.js';
 
 const ROUND_PHASES = ['intro', 'question', 'reveal'];
 const PAUSABLE = ['intro', 'question', 'reveal', 'leaderboard'];
@@ -26,6 +28,9 @@ export function HostApp() {
   const [title, setTitle] = useState('');
   const [setup, setSetup] = useState(null); // { joinUrl, qrSvg }
   const [state, setState] = useState(null);
+  const latest = useRef(null); // the newest state from the server
+  const slide = useRef(null); // the slide on screen
+  const swapping = useRef(false); // a new slide is waiting for the browser to picture the old one
 
   useEffect(() => {
     const onConnect = () => {
@@ -38,7 +43,18 @@ export function HostApp() {
       setTitle(title);
       document.title = `${title} host`;
     };
-    const onState = (next) => setState(withDeadline(next));
+    const onState = (next) => {
+      latest.current = withDeadline(next);
+      if (swapping.current) return; // the slide change under way shows the newest state when it runs
+      const show = () => {
+        swapping.current = false;
+        slide.current = slideOf(latest.current);
+        setState(latest.current);
+      };
+      if (slide.current === null || slide.current === slideOf(next)) return show();
+      swapping.current = true;
+      changeSlide(() => flushSync(show));
+    };
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('meta', onMeta);
@@ -94,7 +110,8 @@ export function HostApp() {
   return (
     <>
       <div className="grid h-dvh grid-rows-[auto_1fr] gap-[2vh] px-[3vw] pt-[2.2vh] pb-[3vh]">
-        <header className="flex min-h-[5vh] items-center justify-between gap-[2vw]">
+        {/* The logo bar and the buttons stay put while slides change under them */}
+        <header className="flex min-h-[5vh] items-center justify-between gap-[2vw] [view-transition-name:header]">
           <Logo title={title} className="text-[clamp(1.4rem,2.4vw,2.6rem)]" />
           <div className="flex items-center gap-[1vw]">
             <p className="text-[clamp(1rem,1.7vw,1.9rem)] font-semibold tabular-nums">
@@ -118,7 +135,7 @@ export function HostApp() {
         {phase === 'podium' && <Podium state={state} />}
 
         {state && (
-          <div className="fixed right-[3vw] bottom-[3vh] z-10 flex items-center gap-[1vw] text-[clamp(1rem,1.6vw,1.8rem)]">
+          <div className="fixed right-[3vw] bottom-[3vh] z-10 flex items-center gap-[1vw] text-[clamp(1rem,1.6vw,1.8rem)] [view-transition-name:controls]">
             {/* Pausing only stops the clock; everything stays on screen */}
             {canPause && (
               <button type="button" onClick={() => togglePause.current()} className={`${QUIET_BUTTON} px-[1.1em] py-[0.6em]`}>

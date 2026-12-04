@@ -15,6 +15,11 @@ const INTRO_HINTS = {
 
 const JOINED_LATE = { title: 'You’re in!', body: 'You’ll play from the next question.' };
 
+// How each kind of bonus the server awards is named on the phone, given the player after scoring.
+const BONUS_LABELS = {
+  streak: (me) => ({ label: 'Streak bonus', detail: `${me.streak} right in a row` }),
+};
+
 function standing(me, ahead) {
   if (me.rank === 1) return 'You’re in the lead.';
   if (!ahead) return '';
@@ -55,8 +60,8 @@ function revealMessage({ me, result, answer, question: q }) {
     return { badge: '✕', title: 'Time’s up', body: `${answerLine(q.type, result.correctAnswer)} ${rankLine}`, tone: 'wrong' };
   }
   if (result.correct) {
-    const streak = me.streak >= 2 ? `${me.streak} correct in a row. ` : '';
-    return { badge: '✓', title: 'Yeehaw!', big: `+${fmt(result.points)}`, body: streak + rankLine, tone: 'right' };
+    const bonuses = result.bonuses.map((b) => ({ ...(BONUS_LABELS[b.type]?.(me) ?? { label: 'Bonus' }), points: b.points }));
+    return { badge: '✓', title: 'Yeehaw!', tally: { base: result.speedPoints, bonuses }, body: rankLine, tone: 'right' };
   }
   return { badge: '✕', title: 'Not this time', body: `${answerLine(q.type, result.correctAnswer)} ${rankLine}`, tone: 'wrong' };
 }

@@ -5,6 +5,7 @@ import { LETTERS } from '../shared/format.js';
 import { OPTION_COLORS } from '../shared/palette.js';
 import { Rail } from './Rail.jsx';
 import { StepBar } from './StepBar.jsx';
+import { transitionsOn } from './transitions.js';
 
 // Shown on the tab above the question, so the room knows how to answer before answers open.
 const TYPE_LABELS = {
@@ -31,7 +32,8 @@ export function Round({ state }) {
           <StepBar clock={state} />
         ) : (
           <>
-            <div className="grid min-h-0 place-items-center">
+            {/* Sized by the space the question and answers leave, so long answers shrink the timer instead of covering it */}
+            <div className="grid min-h-0 place-items-center [container-type:size]">
               {revealed ? (
                 state.counts?.length > 0 && <Chart q={q} counts={state.counts} />
               ) : (
@@ -52,7 +54,7 @@ export function Round({ state }) {
 function QuestionSign({ q, intro }) {
   return (
     <header
-      className={`relative mt-[1.4vh] w-[min(100%,60ch)] justify-self-center rounded-[22px] border-4 border-ink bg-paper px-[2.4vw] pt-[2.6vh] pb-[2.2vh] shadow-[0_8px_0_var(--color-ink)] ${intro ? 'animate-intro-in' : ''}`}
+      className={`relative mt-[1.4vh] w-[min(100%,60ch)] justify-self-center rounded-[22px] border-4 border-ink bg-paper px-[2.4vw] pt-[2.6vh] pb-[2.2vh] shadow-[0_8px_0_var(--color-ink)] ${intro && !transitionsOn() ? 'animate-intro-in' : ''}`}
     >
       <p className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[55%] rounded-full bg-ink px-[0.9em] py-[0.15em] text-[clamp(0.85rem,1.25vw,1.4rem)] font-semibold whitespace-nowrap text-paper">
         {TYPE_LABELS[q.type]}
@@ -79,11 +81,11 @@ function Timer({ clock }) {
   return (
     <div
       ref={ring}
-      className="grid aspect-square w-[clamp(110px,11vw,220px)] place-items-center rounded-full border-4 border-ink shadow-[0_7px_0_var(--color-ink)] timer-ring data-[urgent=true]:[--ring:var(--color-bow)]"
+      className="@container grid aspect-square w-[min(clamp(110px,11vw,220px),calc(100cqh-8px))] place-items-center rounded-full border-4 border-ink shadow-[0_7px_0_var(--color-ink)] timer-ring data-[urgent=true]:[--ring:var(--color-bow)]"
     >
       <span
         ref={number}
-        className="grid aspect-square w-[72%] place-items-center rounded-full border-4 border-ink bg-paper font-display text-[clamp(2rem,3.6vw,4.4rem)] leading-none tabular-nums"
+        className="grid aspect-square w-[72%] place-items-center rounded-full border-4 border-ink bg-paper font-display text-[32cqw] leading-none tabular-nums"
       />
     </div>
   );
@@ -101,7 +103,7 @@ function Chart({ q, counts }) {
     );
   }
   return (
-    <figure className="m-0 grid h-full max-h-[36vh] min-h-[160px] grid-rows-[auto_1fr] justify-items-center gap-[1.2vh]">
+    <figure className="m-0 grid h-full max-h-[36vh] min-h-[min(160px,100cqh)] grid-rows-[auto_1fr] justify-items-center gap-[1.2vh]">
       <figcaption className="text-[clamp(0.95rem,1.4vw,1.5rem)] font-semibold">
         {isPoll ? 'Votes for each answer' : 'How many picked each answer'}
       </figcaption>
@@ -143,6 +145,8 @@ const PROMPTS = {
 
 function Options({ q, revealed }) {
   const correct = q.correct ?? [];
+  // Full-sentence answers get a size smaller, so four of them still leave room for the timer
+  const long = q.options?.some((text) => text.length > 60);
   let tiles;
   if (PROMPTS[q.type]) {
     // Typed answers have no options: one wide card asks for the answer, then shows it.
@@ -161,7 +165,11 @@ function Options({ q, revealed }) {
       return <Tile key={i} index={i} mark={LETTERS[i]} text={text} state={state} />;
     });
   }
-  return <ol className="grid grid-cols-2 gap-x-[1.4vw] gap-y-[1.6vh]">{tiles}</ol>;
+  return (
+    <ol className={`grid grid-cols-2 gap-x-[1.4vw] gap-y-[1.6vh] ${long ? 'text-[clamp(1rem,1.75vw,2.3rem)]' : 'text-[clamp(1.1rem,2.1vw,2.7rem)]'}`}>
+      {tiles}
+    </ol>
+  );
 }
 
 function Tile({ index = 0, mark, text, state = null, prompt = false, note = null }) {
@@ -171,7 +179,7 @@ function Tile({ index = 0, mark, text, state = null, prompt = false, note = null
 
   return (
     <li
-      className={`flex min-h-[11vh] items-center gap-[0.6em] rounded-[18px] border-3 py-[0.5em] pr-[0.9em] pl-[0.5em] text-[clamp(1.1rem,2.1vw,2.7rem)] leading-[1.1] font-semibold transition-colors duration-300 ${look} ${prompt ? 'col-span-2 justify-center' : ''} ${state === 'right' ? 'animate-right-pop' : ''}`}
+      className={`flex min-h-[11vh] items-center gap-[0.6em] rounded-[18px] border-3 py-[0.5em] pr-[0.9em] pl-[0.5em] leading-[1.1] font-semibold transition-colors duration-300 ${look} ${prompt ? 'col-span-2 justify-center' : ''} ${state === 'right' ? 'animate-right-pop' : ''}`}
     >
       <span
         aria-hidden="true"

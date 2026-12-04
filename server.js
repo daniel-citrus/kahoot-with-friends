@@ -34,7 +34,8 @@ function lanAddress() {
   return candidates[0]?.address ?? 'localhost';
 }
 
-const JOIN_URL = `http://${lanAddress()}:${PORT}`;
+// PUBLIC_URL is set by `npm run share`, which puts the game on the internet through a tunnel
+const JOIN_URL = process.env.PUBLIC_URL || `http://${lanAddress()}:${PORT}`;
 const QR_SVG = await QRCode.toString(JOIN_URL, {
   type: 'svg',
   margin: 0,
@@ -213,16 +214,18 @@ function reveal() {
       continue;
     }
     const correct = isRight(q, p.answer.choice);
-    let points = 0;
+    let speedPoints = 0;
+    const bonuses = []; // points on top of speed, each called out on the phone: { type, points }
     if (correct) {
       p.streak++;
-      const speed = 1 - Math.min(p.answer.ms / durationMs, 1) / 2;
-      points = Math.round(1000 * speed) + Math.min((p.streak - 1) * 100, 500);
+      speedPoints = Math.round(1000 * (1 - Math.min(p.answer.ms / durationMs, 1) / 2));
+      if (p.streak >= 2) bonuses.push({ type: 'streak', points: Math.min((p.streak - 1) * 100, 500) });
     } else {
       p.streak = 0;
     }
+    const points = speedPoints + bonuses.reduce((sum, b) => sum + b.points, 0);
     p.score += points;
-    p.result = { answered: true, correct, points };
+    p.result = { answered: true, correct, points, speedPoints, bonuses };
   }
   const most = Math.max(...game.counts);
   game.pollTop = isPoll && most > 0 ? joinWords(q.options.filter((_, i) => game.counts[i] === most)) : '';
@@ -498,7 +501,8 @@ server.on('error', (err) => {
 server.listen(PORT, () => {
   console.log(`\n  ${game.title} is running\n`);
   console.log(`  Host screen:  http://localhost:${PORT}/host`);
-  console.log(`  Players join: ${JOIN_URL}  (same Wi-Fi, or scan the QR code on the host screen)\n`);
+  const reach = process.env.PUBLIC_URL ? 'any network, through the tunnel' : 'same Wi-Fi';
+  console.log(`  Players join: ${JOIN_URL}  (${reach}, or scan the QR code on the host screen)\n`);
   console.log(`  Edit the title and questions: npm run setup\n`);
   if (game.quizzes.length === 0) console.warn('  No question banks yet. Create one with: npm run setup\n');
 });

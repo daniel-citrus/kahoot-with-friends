@@ -97,6 +97,8 @@ If a question has a mistake, the server skips it and prints why in its terminal.
 3. The round ends when the timer runs out or everyone has answered. The big screen shows the right answer, a chart of how many players picked each answer (lettered to match the answers), and who got it right. Each phone shows that player's result and place.
 4. The scoreboard shows the top five, then the next question starts. After the last question, the final podium shows the top three and waits for you to play again.
 
+Each new screen on the big screen comes in with a transition picked at random: an iris, saloon doors, a push, a drop, a flip or a sweep. The answer reveal happens in place. Transitions are off when the computer is set to reduce motion.
+
 **Scoring:** a correct answer earns 1,000 points if answered instantly, sliding down to 500 at the buzzer. Each correct answer in a row after the first adds 100 more, up to +500. Polls don't affect points or streaks.
 
 ## Working on the code
@@ -116,6 +118,7 @@ This runs the server with the app served through Vite, so edits to the screens s
 ## Good to know
 
 - **Phones can't connect?** Check they're on the same Wi-Fi network (not a guest network). On macOS, allow incoming connections for Node if the firewall asks.
+- **Players on mobile data or somewhere else?** Run `npm run share` instead of `npm start`. It opens a free Cloudflare tunnel (install it once with `brew install cloudflared`) and points the QR code at the tunnel's web address, which changes every time. Anyone with that address can also open the host screen, so share it only with your players.
 - **Wrong address in the QR code?** If the computer has several network connections, set the right one: `HOST_IP=192.168.1.20 npm start`.
 - **Port in use?** `PORT=3001 npm start`.
 - **Dropped connections:** a phone that locks or reloads rejoins with its score. Players can also join partway through a game.

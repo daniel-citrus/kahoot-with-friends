@@ -37,6 +37,8 @@
   --animate-right-pop: right-pop 0.5s var(--ease-pop);
   --animate-rise-in: rise-in 0.5s var(--ease-pop) both;
   --animate-grow: grow 0.7s var(--ease-pop) both;
+  /* Overshoots past its resting size, so it slams down like a rubber stamp */
+  --animate-stamp: stamp 0.45s cubic-bezier(0.3, 1.45, 0.55, 1) both;
 
   @keyframes chip-in {
     from {
@@ -66,6 +68,15 @@
       transform: scaleY(0);
     }
   }
+  @keyframes stamp {
+    from {
+      transform: scale(2.3) rotate(-12deg);
+      opacity: 0;
+    }
+    45% {
+      opacity: 1;
+    }
+  }
 }
 
 /* The pink gingham tablecloth behind everything; set --check-size to change the check */
@@ -87,6 +98,130 @@
 /* Countdown ring; set --p (0-1) from script and --ring for the urgent color */
 @utility timer-ring {
   background: conic-gradient(var(--ring, var(--color-star)) calc(var(--p, 1) * 1turn), var(--color-track) 0);
+}
+
+/* Slide transitions on the big screen. host/transitions.js picks one for each new slide and
+   names it on <html data-transition>. The browser shows the old slide as a picture and the new
+   one live, and these rules move them. */
+::view-transition {
+  @apply gingham; /* the tablecloth, seen while neither slide covers the screen (mid-flip) */
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+/* The logo bar and the buttons swap straight away, without moving */
+::view-transition-old(header),
+::view-transition-old(controls) {
+  display: none;
+}
+::view-transition-group(header),
+::view-transition-group(controls),
+::view-transition-new(header),
+::view-transition-new(controls) {
+  animation: none;
+}
+
+/* Iris: the new slide opens out of a circle, like the scene change in an old western */
+html[data-transition='iris']::view-transition-new(root) {
+  animation: iris 0.7s var(--ease-pop);
+}
+/* Saloon doors: the new slide swings open from the middle */
+html[data-transition='doors']::view-transition-new(root) {
+  animation: doors 0.6s var(--ease-pop);
+}
+/* Push: the new slide shoves the old one off to the left */
+html[data-transition='push']::view-transition-old(root) {
+  animation: push-out 0.65s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+html[data-transition='push']::view-transition-new(root) {
+  animation: push-in 0.65s cubic-bezier(0.65, 0, 0.35, 1);
+  box-shadow: -0.8vh 0 0 var(--color-ink);
+}
+/* Drop: the new slide falls in from above and bounces once */
+html[data-transition='drop']::view-transition-new(root) {
+  animation: drop 0.75s;
+  box-shadow: 0 0.8vh 0 var(--color-ink);
+}
+/* Flip: the slide turns over like a sign on a post */
+html[data-transition='flip']::view-transition-old(root) {
+  animation: flip-out 0.35s ease-in both;
+}
+html[data-transition='flip']::view-transition-new(root) {
+  animation: flip-in 0.45s 0.35s var(--ease-pop) both;
+}
+/* Sweep: a slanted edge wipes the new slide in from the left */
+html[data-transition='sweep']::view-transition-new(root) {
+  animation: sweep 0.65s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@keyframes iris {
+  from {
+    clip-path: circle(0 at 50% 50%);
+  }
+  to {
+    clip-path: circle(72% at 50% 50%); /* 72% of this reference reaches the corners */
+  }
+}
+@keyframes doors {
+  from {
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes push-out {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes push-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes drop {
+  from {
+    transform: translateY(-100%);
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5); /* picks up speed as it falls */
+  }
+  60% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  78% {
+    transform: translateY(-2.5%);
+    animation-timing-function: ease-in;
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes flip-out {
+  from {
+    transform: perspective(120vw) rotateY(0);
+  }
+  to {
+    transform: perspective(120vw) rotateY(90deg);
+  }
+}
+@keyframes flip-in {
+  from {
+    transform: perspective(120vw) rotateY(-90deg);
+  }
+  to {
+    transform: perspective(120vw) rotateY(0);
+  }
+}
+@keyframes sweep {
+  from {
+    clip-path: polygon(-30% 0, 0 0, -30% 100%, -30% 100%);
+  }
+  to {
+    clip-path: polygon(-30% 0, 130% 0, 100% 100%, -30% 100%);
+  }
 }
 
 @layer base {

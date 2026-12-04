@@ -445,6 +445,12 @@ io.on('connection', (socket) => {
 
   onHost('host:next', ({ from } = {}) => advance(from));
 
+  // Ends the quiz early: straight to the final results with the scores so far. A question that's
+  // still open doesn't count.
+  onHost('host:end', () => {
+    if (PAUSABLE.includes(game.phase)) showPodium();
+  });
+
   onHost('host:pause', ({ paused } = {}) => (paused ? pause() : resume()));
 
   onHost('host:kick', ({ id } = {}) => {

@@ -81,6 +81,25 @@ export function HostApp() {
   const paused = Boolean(state?.paused);
   const canPause = Boolean(state) && PAUSABLE.includes(state.phase);
 
+  // Ending asks first, since it can't be undone. The question stays up while the host decides.
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const endButton = useRef();
+  const refocusEnd = useRef(false); // put focus back on "End game" after "Keep playing"
+  const keepPlaying = useRef();
+  keepPlaying.current = () => {
+    if (!confirmEnd) return;
+    refocusEnd.current = true;
+    setConfirmEnd(false);
+  };
+  useEffect(() => {
+    if (!canPause) setConfirmEnd(false); // the quiz ended some other way
+  }, [canPause]);
+  useEffect(() => {
+    if (confirmEnd || !refocusEnd.current) return;
+    refocusEnd.current = false;
+    endButton.current?.focus();
+  }, [confirmEnd]);
+
   const togglePause = useRef();
   togglePause.current = () => {
     if (canPause) socket.emit('host:pause', { paused: !paused });
@@ -104,6 +123,8 @@ export function HostApp() {
         togglePause.current();
       } else if (e.key === 'm' || e.key === 'M') {
         toggleSound();
+      } else if (e.key === 'Escape') {
+        keepPlaying.current();
       }
     };
     document.addEventListener('keydown', onKey);
@@ -144,14 +165,33 @@ export function HostApp() {
         {state && (
           // The buttons get their own strip at the bottom, so nothing on the screen can run under them
           <div className="flex items-center justify-end gap-[1vw] text-[clamp(1rem,1.6vw,1.8rem)] [view-transition-name:controls]">
+            {/* Away from Next, so it's hard to hit by mistake */}
+            {canPause && !confirmEnd && (
+              <button ref={endButton} type="button" onClick={() => setConfirmEnd(true)} className={`${QUIET_BUTTON} mr-auto px-[1.1em] py-[0.6em]`}>
+                End game
+              </button>
+            )}
+            {canPause && confirmEnd && (
+              <div role="group" aria-labelledby="end-question" className="mr-auto flex items-center gap-[1vw]">
+                <p id="end-question" className="font-semibold">
+                  End the game now? The scores so far are final.
+                </p>
+                <button type="button" onClick={() => socket.emit('host:end')} className={`${BUTTON} px-[1.1em] py-[0.6em]`}>
+                  End game
+                </button>
+                <button type="button" autoFocus onClick={() => keepPlaying.current()} className={`${QUIET_BUTTON} px-[1.1em] py-[0.6em]`}>
+                  Keep playing
+                </button>
+              </div>
+            )}
             {/* Pausing only stops the clock; everything stays on screen */}
-            {canPause && (
+            {canPause && !confirmEnd && (
               <button type="button" onClick={() => togglePause.current()} className={`${QUIET_BUTTON} px-[1.1em] py-[0.6em]`}>
                 {paused ? <PlayIcon className="w-[1em]" /> : <PauseIcon className="w-[1em]" />}
                 {paused ? 'Resume' : 'Pause'}
               </button>
             )}
-            {phase !== 'intro' && (
+            {phase !== 'intro' && !confirmEnd && (
               <button
                 type="button"
                 disabled={!canAdvance}

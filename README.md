@@ -17,6 +17,8 @@ Once the quiz starts it runs by itself: each question counts down, the answer sh
 
 **Pause** with the button beside it or the P key, and press it again to resume. The clock stops but the big screen stays as it is. Phones show a paused screen and nobody can answer until you resume. Paused time doesn't count against anyone's speed.
 
+**End game** (bottom left) stops the quiz early and goes straight to the final results with the scores so far. It asks first, and a question that's still open doesn't count.
+
 **Characters:** each player is one of 16 characters, shown beside their name everywhere: the lobby, the player list during questions, the scoreboard, the podium and their own phone. Each character belongs to one player, so ones already picked are greyed out on the phone with that player's name. Players can switch characters until the quiz starts. With more than 16 players, characters get shared.
 
 **Sound** comes from the big screen only, so the room hears one speaker instead of every phone. Browsers keep a page silent until it's clicked, so click once on the host screen (picking a question bank counts). The speaker button at the top right, or the M key, turns sound off and on, and the host screen remembers your choice.

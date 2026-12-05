@@ -190,31 +190,78 @@ const STEPS = {
   3: { block: 'h-[17vh] bg-denim', delay: 0.3 },
 };
 
+// Everyone after third place shows once the winner has landed. Up to five fit in a row under the
+// podium; a bigger room gets a list beside it.
+const REST_AT = 3.2;
+const ROW_MAX = 5;
+
 export function Podium({ state }) {
   const [first, second, third] = state.podium;
+  const rest = state.podium.slice(3);
+  const crowded = rest.length > ROW_MAX;
   return (
-    <section className="grid grid-rows-[auto_1fr_auto] justify-items-center gap-[2vh]" aria-labelledby="podium-title">
-      <h1 id="podium-title" className={TITLE}>
+    <section
+      className={`grid justify-items-center gap-[2vh] ${crowded ? 'grid-cols-[minmax(0,1fr)_minmax(0,30vw)] grid-rows-[auto_minmax(0,1fr)] gap-x-[3vw]' : 'grid-rows-[auto_1fr_auto]'}`}
+      aria-labelledby="podium-title"
+    >
+      <h1 id="podium-title" className={`${TITLE} ${crowded ? 'col-span-2' : ''}`}>
         Final results
       </h1>
-      <div className="grid h-full w-[min(66vw,1100px)] grid-cols-3 items-end gap-[1.6vw]">
+      <div className={`grid h-full grid-cols-3 items-end gap-[1.6vw] ${crowded ? 'w-full max-w-[1100px]' : 'w-[min(66vw,1100px)]'}`}>
         <Step player={second} place={2} />
         <Step player={first} place={1} />
         <Step player={third} place={3} />
       </div>
-      <ol
-        style={{ animationDelay: '3.2s' }}
-        className="flex animate-rise-in flex-wrap justify-center gap-x-[2em] gap-y-[0.5em] text-[clamp(0.95rem,1.5vw,1.6rem)] font-semibold"
-      >
-        {state.podium.slice(3).map((p) => (
-          <li key={p.id} className="flex items-center gap-[0.35em]">
-            <span className="numerals">{p.rank}</span>
-            <LiveCharacter id={p.character} actor={p.id} placement="podium" scale="mini" className="-my-[0.3em] w-[1.6em]" />
-            {p.name} <span className="numerals">{fmt(p.score)}</span>
-          </li>
-        ))}
-      </ol>
+      {crowded ? (
+        <Standings players={rest} />
+      ) : (
+        <ol
+          style={{ animationDelay: `${REST_AT}s` }}
+          className="flex animate-rise-in flex-wrap justify-center gap-x-[2em] gap-y-[0.5em] text-[clamp(0.95rem,1.5vw,1.6rem)] font-semibold"
+        >
+          {rest.map((p) => (
+            <li key={p.id} className="flex items-center gap-[0.35em]">
+              <span className="numerals">{p.rank}</span>
+              <LiveCharacter id={p.character} actor={p.id} placement="podium" scale="mini" className="-my-[0.3em] w-[1.6em]" />
+              {p.name} <span className="numerals">{fmt(p.score)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
+  );
+}
+
+// The rest of a big room in order, on a card beside the podium that lines up with the bottom of
+// the steps. Its text shrinks when that many rows wouldn't fit the height there is (100cqh): each
+// row is 1.9em tall, and the card's tab and padding take another 2.2em.
+function Standings({ players }) {
+  const fontSize = `min(clamp(0.9rem, 1.45vw, 1.6rem), calc((100cqh - 12px) / ${players.length * 1.9 + 2.2}))`;
+  return (
+    <div className="grid h-full w-full min-h-0 items-end [container-type:size]">
+      <div
+        style={{ fontSize, animationDelay: `${REST_AT - 0.1}s` }}
+        className="relative animate-rise-in rounded-[18px] border-4 border-ink bg-parchment px-[0.5em] pt-[1em] pb-[0.5em] shadow-drop-lg"
+      >
+        <p className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink px-[0.9em] py-[0.1em] text-[0.8em] font-semibold whitespace-nowrap text-paper">
+          The rest of the posse
+        </p>
+        <ol className="font-semibold">
+          {players.map((p, i) => (
+            <li
+              key={p.id}
+              style={{ animationDelay: `${REST_AT + i * 0.06}s` }}
+              className="grid animate-rise-in grid-cols-[1.6em_1.6em_minmax(0,1fr)_auto] items-center gap-[0.5em] border-t-2 border-dashed border-ink/15 px-[0.4em] py-[0.3em] leading-[1.25] first:border-t-0"
+            >
+              <span className="text-center numerals">{p.rank}</span>
+              <LiveCharacter id={p.character} actor={p.id} placement="podium" scale="mini" className="-my-[0.35em] w-full" />
+              <span className="truncate">{p.name}</span>
+              <span className="text-bow-deep numerals">{fmt(p.score)}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
   );
 }
 

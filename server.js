@@ -18,6 +18,7 @@ const OPENING_MS = 5500; // the title screen before the first question
 const INTRO_MS = 3000; // question is shown alone before answers open
 const MAX_NAME_LENGTH = 16;
 const LEADERBOARD_SIZE = 5;
+const PODIUM_SIZE = 16; // the final results show everyone in a room of up to 16 (one per character)
 
 // ---------- Network ----------
 
@@ -346,7 +347,7 @@ function hostView(order = ranked()) {
           .slice(0, LEADERBOARD_SIZE)
           .map((p) => ({ ...card(p), rank: p.rank, prevRank: p.prevRank, gained: p.result?.points ?? 0 }))
         : null,
-    podium: game.phase === 'podium' ? order.slice(0, 8).map((p) => ({ ...card(p), rank: p.rank })) : null,
+    podium: game.phase === 'podium' ? order.slice(0, PODIUM_SIZE).map((p) => ({ ...card(p), rank: p.rank })) : null,
   };
 }
 

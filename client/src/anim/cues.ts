@@ -80,6 +80,9 @@ export function standingReaction(rank: number, prevRank: number, score: number, 
   return 'roundEnd';
 }
 
+/** How long the scoreboard's race runs (RACE_MS in Results.jsx). */
+const RACE_SECONDS = 1.1;
+
 /** Spreads `count` start times over at most `span` seconds, `step` apart where there's room. */
 const stagger = (i: number, count: number, step: number, span: number) => i * Math.min(step, span / Math.max(1, count - 1));
 
@@ -187,13 +190,16 @@ export function createHostCues() {
       case 'leaderboard': {
         const first = q === 0;
         const rows = next.leaderboard ?? [];
+        // As the runners arrive: the race starts once the rows are in, after the slide transition
+        // or as they rise in without one, and runs RACE_SECONDS (Results.jsx)
+        const arrive = (lead ? lead + 0.05 : 0.6) + RACE_SECONDS;
         rows.forEach((p, i) => {
           events.push({
             key: key('board', p.id),
             actor: p.id,
             at: 'board',
             reaction: standingReaction(p.rank, p.prevRank, p.score, first),
-            delay: lead + 0.35 + i * 0.09,
+            delay: arrive + i * 0.06,
           });
         });
         break;

@@ -45,6 +45,8 @@
      how far with --roll */
   --animate-tumble: tumble 15s linear 1.5s infinite both;
   --animate-hop: hop 0.7s ease-in-out infinite;
+  /* Dust kicked up behind a galloping runner on the scoreboard */
+  --animate-puff: puff 0.45s ease-out infinite;
   /* Overshoots past its resting size, so it slams down like a rubber stamp */
   --animate-stamp: stamp 0.45s cubic-bezier(0.3, 1.45, 0.55, 1) both;
 
@@ -104,6 +106,16 @@
     45%,
     100% {
       transform: translateX(var(--roll));
+    }
+  }
+  @keyframes puff {
+    from {
+      transform: scale(0.4);
+      opacity: 0.9;
+    }
+    to {
+      transform: translate(-0.7em, -0.2em) scale(1.3);
+      opacity: 0;
     }
   }
   @keyframes hop {

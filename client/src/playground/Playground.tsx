@@ -176,7 +176,7 @@ export function Playground() {
         const top = cast.slice(0, 5);
         const before = shuffled(top.map((_, i) => i + 1));
         const rows = top.map((p, i) => ({ ...p, rank: i + 1, prevRank: before[i] + (i === 4 ? 2 : 0), score: 5000 - i * 700, gained: 600 + Math.round(Math.random() * 400) }));
-        const state = { phase: 'leaderboard', players: [], question: { index: 3, type: 'single' }, leaderboard: rows, podium: null, timed: false };
+        const state = { phase: 'leaderboard', players: [], question: { index: 3, total: 9, type: 'single' }, leaderboard: rows, podium: null, timed: false };
         setBoardState(state);
         setRun((r) => r + 1);
         cue({ phase: 'reveal', players: [], question: state.question, leaderboard: null, podium: null }, state);

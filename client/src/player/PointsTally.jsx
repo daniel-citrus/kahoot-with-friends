@@ -21,6 +21,11 @@ export function PointsTally({ base, bonuses }) {
   useEffect(() => {
     if (!counts) return;
     const el = total.current;
+    // Digits have different widths, so hold the final number's width and count up against the right
+    // edge; otherwise the centered total would wobble as it counts
+    el.textContent = `+${fmt(final)}`;
+    el.style.minWidth = `${el.getBoundingClientRect().width}px`;
+    el.textContent = `+${fmt(base)}`;
     const lands = bonuses.map((_, i) => stampDelay(i) + STAMP_MS * LANDS_AT);
     const bumps = lands.map((at) =>
       setTimeout(() => el.animate([{ scale: 1 }, { scale: 1.14 }, { scale: 1 }], { duration: 320, easing: 'ease-out' }), at),
@@ -46,9 +51,9 @@ export function PointsTally({ base, bonuses }) {
 
   return (
     <>
-      <p className="animate-rise-in font-display text-[clamp(3.4rem,20vw,6rem)] leading-none tabular-nums">
+      <p className="animate-rise-in text-[clamp(3.4rem,20vw,6rem)] leading-none numerals">
         {/* The counting number is for the eyes; screen readers get the total once */}
-        <span ref={total} aria-hidden="true">
+        <span ref={total} aria-hidden="true" className="inline-block text-right">
           +{fmt(counts ? base : final)}
         </span>
         <span className="sr-only">{fmt(final)} points</span>
@@ -68,7 +73,7 @@ export function PointsTally({ base, bonuses }) {
                   <span className="block font-bold">{b.label}</span>
                   {b.detail && <span className="text-[0.95rem]">{b.detail}</span>}
                 </span>
-                <span className="font-display text-[1.7rem] leading-none tabular-nums">+{fmt(b.points)}</span>
+                <span className="text-[1.7rem] leading-none numerals">+{fmt(b.points)}</span>
               </li>
             ))}
           </ul>

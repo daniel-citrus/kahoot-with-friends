@@ -1,9 +1,10 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { checkBoot, msLeft, socket, withDeadline } from '../shared/socket.js';
 import { useFrame } from '../shared/hooks.js';
 import { fmt, nextStep } from '../shared/format.js';
 import { OPTION_COLORS } from '../shared/palette.js';
 import { PauseIcon } from '../shared/PauseIcon.jsx';
+import { CheckIcon, CrossIcon } from '../shared/Marks.jsx';
 import { createPlayerCues, dispatch, LiveCharacter } from '../anim/index.ts';
 import { ID_KEY, NAME_KEY, store } from './storage.js';
 import { messageFor } from './messages.js';
@@ -122,7 +123,9 @@ export function PlayerApp() {
   };
 
   const msg = state ? messageFor(state) : null;
-  const paused = Boolean(state?.paused) && !join;
+  // A pause covers the screen only while a question is open, since nobody can answer. At other
+  // times the result or place stays up and the countdown under it says it's paused.
+  const paused = Boolean(state?.paused) && !join && state.phase === 'question';
   const tone = paused ? null : (msg?.tone ?? null);
   let screen = 'connecting';
   if (join) screen = 'join';
@@ -191,7 +194,15 @@ export function PlayerApp() {
 function NextUp({ state }) {
   const seconds = useRef();
   const bar = useRef();
-  const label = state.timed ? nextStep(state) : null;
+  let label = state.timed ? nextStep(state) : null;
+  if (label && state.paused) {
+    label = (
+      <span role="status" className="inline-flex items-center gap-1.5">
+        <PauseIcon className="w-[0.9em]" />
+        Paused
+      </span>
+    );
+  }
   useFrame(() => {
     if (!bar.current) return;
     const left = msLeft(state);
@@ -203,7 +214,7 @@ function NextUp({ state }) {
     <div className="grid gap-2 px-4 pb-6">
       <p className="flex justify-between text-lg font-semibold">
         <span>{label}</span>
-        <span ref={seconds} className="font-bold tabular-nums" />
+        <span ref={seconds} className="numerals" />
       </p>
       <div className="h-2.5 overflow-hidden rounded-full border-2 border-current">
         <span ref={bar} className="block h-full origin-left bg-current" />
@@ -215,11 +226,15 @@ function NextUp({ state }) {
 function MessageScreen({ msg, me }) {
   const key = JSON.stringify(msg);
   return (
-    // Clipped sideways: a bonus stamping in starts wider than the phone
-    <main aria-live="polite" className="flex flex-1 flex-col items-center justify-center gap-3.5 overflow-x-clip px-4 pt-5 pb-6 text-center">
+    // Clipped sideways: a bonus stamping in starts wider than the phone. Sideways phones put the
+    // character beside the words instead of above them.
+    <main
+      aria-live="polite"
+      className="flex flex-1 flex-col items-center justify-center gap-3.5 overflow-x-clip px-4 pt-5 pb-6 text-center short:flex-row short:gap-[6vw] short:py-3"
+    >
       {/* The character stays while messages change under it, reacting to each one, with the badge
           pinned to its corner. Smaller when points and bonuses need the room. */}
-      <div className="relative">
+      <div className="relative flex-none">
         <LiveCharacter
           id={msg.character}
           actor={me.id}
@@ -229,26 +244,27 @@ function MessageScreen({ msg, me }) {
           crown={Boolean(msg.crown)}
           crownDelay={0.3}
           shadow
-          className={`transition-[width] duration-300 ${msg.tally?.bonuses.length ? 'w-[min(30vw,120px,17vh)]' : 'w-[min(42vw,180px,24vh)]'}`}
+          className={`transition-[width] duration-300 ${msg.tally?.bonuses.length ? 'w-[min(30vw,120px,17vh)]' : 'w-[min(42vw,180px,24vh)]'} short:w-[min(34vh,150px)]`}
         />
-        {msg.badge != null && (
+        {(msg.badge != null || msg.mark) && (
           <span
             key={key}
-            className="absolute -right-[18%] bottom-0 inline-grid h-[64px] min-w-[64px] animate-rise-in place-items-center rounded-full border-4 border-ink bg-paper px-[12px] font-display text-[1.9rem] leading-none text-ink shadow-drop-sm"
+            className={`absolute -right-[18%] bottom-0 inline-grid h-[64px] min-w-[64px] animate-rise-in place-items-center rounded-full border-4 border-ink bg-paper px-[12px] text-[1.9rem] leading-none text-ink shadow-drop-sm ${/^\d+$/.test(msg.badge) ? 'numerals text-[2.1rem]' : 'font-display'}`}
           >
+            {msg.mark === 'right' && <CheckIcon className="w-[30px]" />}
+            {msg.mark === 'wrong' && <CrossIcon className="w-[28px]" />}
+            {msg.mark && <span className="sr-only">{msg.mark === 'right' ? 'Right' : 'Wrong'}</span>}
             {msg.badge}
           </span>
         )}
       </div>
       {/* A new key remounts the parts, replaying their entrance only when the message changes */}
-      <Fragment key={key}>
+      <div key={key} className="flex flex-col items-center gap-3.5 short:min-w-0 short:items-start short:text-left">
         <h1 className="animate-rise-in text-[clamp(2.2rem,11vw,3.4rem)] leading-none font-bold text-balance">{msg.title}</h1>
         {msg.tally && <PointsTally {...msg.tally} />}
-        {msg.big != null && (
-          <p className="animate-rise-in font-display text-[clamp(3.4rem,20vw,6rem)] leading-none tabular-nums">{msg.big}</p>
-        )}
+        {msg.big != null && <p className="animate-rise-in text-[clamp(3.4rem,20vw,6rem)] leading-none numerals short:text-[5rem]">{msg.big}</p>}
         {msg.body && <p className="max-w-[30ch] animate-rise-in text-xl leading-[1.35] text-pretty">{msg.body}</p>}
-      </Fragment>
+      </div>
     </main>
   );
 }

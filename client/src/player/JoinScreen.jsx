@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Logo } from '../shared/Emblem.jsx';
 import { BUTTON, INPUT } from '../shared/palette.js';
-import { CharacterGrid } from './CharacterGrid.jsx';
+import { CharacterGrid, PICKER_PAGE, PICKER_TITLE } from './CharacterGrid.jsx';
 import { NAME_KEY, store } from './storage.js';
 
 const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -43,15 +43,15 @@ function CharacterStep({ name, taken, picking, error, onPick, onBack }) {
   const heading = useRef();
   useEffect(() => heading.current.focus(), []); // so screen readers hear the new step
   return (
-    <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col gap-4 px-4 pt-5 pb-6">
-      <button type="button" onClick={onBack} className="self-start font-semibold underline underline-offset-4">
+    <main className={PICKER_PAGE}>
+      <button type="button" onClick={onBack} className="-my-2 self-start py-2 font-semibold underline underline-offset-4">
         Change name
       </button>
-      <div>
-        <h1 ref={heading} tabIndex={-1} className="text-[clamp(2rem,10vw,2.8rem)] leading-none font-bold outline-none">
+      <div className="short:flex short:items-baseline short:gap-4">
+        <h1 ref={heading} tabIndex={-1} className={`${PICKER_TITLE} outline-none`}>
           Pick your character
         </h1>
-        <p className="mt-2 text-lg">Howdy, {name}! Tap who you want to be.</p>
+        <p className="mt-1.5 text-pretty min-[380px]:mt-2 min-[380px]:text-lg short:mt-0">Howdy, {name}! Tap who you want to be.</p>
       </div>
       <CharacterGrid taken={taken} picking={picking} onPick={onPick} />
       <p role="alert" className="min-h-[1.4em] font-semibold text-bow-deep">
@@ -82,42 +82,45 @@ function NameStep({ title, name, setName, error, backToName, onNext }) {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center gap-8 px-4 pt-5 pb-6">
+    // Side by side on a phone turned sideways, so the form isn't pushed below the fold
+    <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center gap-8 px-4 pt-5 pb-6 short:max-w-[50rem] short:flex-row short:items-center short:gap-[6vw] short:py-3">
       <Logo
         as="h1"
         stacked
         title={title}
-        className="text-center wrap-anywhere text-[clamp(2.2rem,var(--fit),5.4rem)]"
+        className="text-center wrap-anywhere text-[clamp(2.2rem,var(--fit),5.4rem)] short:flex-1 short:text-[clamp(2.4rem,14vh,4rem)]"
         style={{ '--fit': `${Math.floor(84 / longestWord)}vw` }}
       />
-      <form onSubmit={submit} noValidate className="grid gap-3">
-        <label htmlFor="name" className="text-lg font-semibold">
-          Your name
-        </label>
-        <input
-          id="name"
-          ref={input}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={16}
-          autoComplete="nickname"
-          autoCapitalize="words"
-          enterKeyHint="next"
-          spellCheck={false}
-          className={INPUT}
-        />
-        <button type="submit" className={`${BUTTON} mt-2 px-4 py-[0.7em] text-[1.3rem]`}>
-          Next: pick a character
-        </button>
-        <p role="alert" className="min-h-[1.4em] font-semibold text-bow-deep">
-          {blank ? 'Enter a name to join.' : error}
-        </p>
-      </form>
-      {IS_LOCAL && (
-        <a href="/host" className="text-center font-semibold underline underline-offset-4">
-          Open the host screen
-        </a>
-      )}
+      <div className="grid gap-8 short:flex-1 short:gap-3">
+        <form onSubmit={submit} noValidate className="grid gap-3">
+          <label htmlFor="name" className="text-lg font-semibold">
+            Your name
+          </label>
+          <input
+            id="name"
+            ref={input}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={16}
+            autoComplete="nickname"
+            autoCapitalize="words"
+            enterKeyHint="next"
+            spellCheck={false}
+            className={INPUT}
+          />
+          <button type="submit" className={`${BUTTON} mt-2 px-4 py-[0.7em] text-[1.3rem]`}>
+            Next: pick a character
+          </button>
+          <p role="alert" className="min-h-[1.4em] font-semibold text-bow-deep">
+            {blank ? 'Enter a name to join.' : error}
+          </p>
+        </form>
+        {IS_LOCAL && (
+          <a href="/host" className="text-center font-semibold underline underline-offset-4">
+            Open the host screen
+          </a>
+        )}
+      </div>
     </main>
   );
 }

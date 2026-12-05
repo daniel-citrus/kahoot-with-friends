@@ -578,7 +578,7 @@ export const REACTIONS: Record<ReactionName, Reaction> = {
     sideStep(c, { count: 2, beat: 0.22, at: t });
   },
   firstPlace(c) {
-    emit(c, 0.05, () => c.crown(true));
+    emit(c, 0.4, () => c.crown(true)); // at the top of the jump, as the scoreboard row settles
     glow(c, '#ffd84a', { hold: 0.9, at: 0 });
     const t = jump(c, { height: 40, prep: 0.8 });
     sparkle(c, 0.3, { shapes: ['sparkle', 'star'], colors: PALETTES.gold, count: 14, anchor: 'head' });

@@ -2,6 +2,8 @@ import { joinWords } from '@lib/questions.js';
 import { LETTERS, fmt, ordinal } from '../shared/format.js';
 
 // What the phone says between answers. Returns null when the phone should show the answer controls.
+// `badge` is text pinned to the character (a letter, a question number); `mark` is a drawn right or
+// wrong mark in the same place.
 // Each message shows the player's character too, in a mood (anim/types.ts) for what it does between
 // reactions: fidgeting while the answer's locked in, bouncy after getting it right. The leader's
 // wears a crown on the scoreboard and the podium.
@@ -28,6 +30,13 @@ function standing(me, ahead) {
   if (!ahead) return '';
   if (ahead.gap === 0) return `You’re tied with ${ahead.name}.`;
   return `You’re ${ordinal(me.rank)}, ${fmt(ahead.gap)} behind ${ahead.name}.`;
+}
+
+// Under the place on the scoreboard, which already says where they are: just who's next to catch
+function chase(ahead) {
+  if (!ahead) return '';
+  if (ahead.gap === 0) return `Tied with ${ahead.name}.`;
+  return `${fmt(ahead.gap)} ${ahead.gap === 1 ? 'point' : 'points'} behind ${ahead.name}.`;
 }
 
 function answerLine(type, text) {
@@ -60,13 +69,13 @@ function revealMessage({ me, result, answer, question: q }) {
     return result.answered ? { badge: LETTERS[answer], title: 'Thanks for voting', body: top } : { title: 'Time’s up', body: top };
   }
   if (!result.answered) {
-    return { badge: '✕', title: 'Time’s up', body: `${answerLine(q.type, result.correctAnswer)} ${rankLine}`, tone: 'wrong' };
+    return { mark: 'wrong', title: 'Time’s up', body: `${answerLine(q.type, result.correctAnswer)} ${rankLine}`, tone: 'wrong' };
   }
   if (result.correct) {
     const bonuses = result.bonuses.map((b) => ({ ...(BONUS_LABELS[b.type]?.(me) ?? { label: 'Bonus' }), points: b.points }));
-    return { badge: '✓', title: 'Yeehaw!', tally: { base: result.speedPoints, bonuses }, body: rankLine, tone: 'right', mood: 'happy' };
+    return { mark: 'right', title: 'Yeehaw!', tally: { base: result.speedPoints, bonuses }, body: rankLine, tone: 'right', mood: 'happy' };
   }
-  return { badge: '✕', title: 'Not this time', body: `${answerLine(q.type, result.correctAnswer)} ${rankLine}`, tone: 'wrong' };
+  return { mark: 'wrong', title: 'Not this time', body: `${answerLine(q.type, result.correctAnswer)} ${rankLine}`, tone: 'wrong' };
 }
 
 export function messageFor(state) {
@@ -90,7 +99,7 @@ function phaseMessage(state) {
         title: me.rank === 1 ? 'You’re in the lead' : 'Your place',
         mood: me.rank === 1 ? 'happy' : 'calm',
         crown: me.rank === 1,
-        body: me.rank === 1 ? 'Everyone else is chasing you.' : state.result?.ahead ? standing(me, state.result.ahead) : '',
+        body: me.rank === 1 ? 'Everyone else is chasing you.' : chase(state.result?.ahead),
       };
     case 'podium':
       return {

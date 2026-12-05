@@ -37,6 +37,14 @@
   --animate-right-pop: right-pop 0.5s var(--ease-pop);
   --animate-rise-in: rise-in 0.5s var(--ease-pop) both;
   --animate-grow: grow 0.7s var(--ease-pop) both;
+  /* Quick, so a dropdown opens as soon as it's tapped; give it an origin at the button */
+  --animate-drop-in: drop-in 0.18s ease-out;
+  /* A new player's hello: pops up once their character has landed, then fades */
+  --animate-howdy: howdy 2.6s var(--ease-pop) 0.45s both;
+  /* The empty lobby's tumbleweed rolls across now and then, hopping as it goes; the lobby sets
+     how far with --roll */
+  --animate-tumble: tumble 15s linear 1.5s infinite both;
+  --animate-hop: hop 0.7s ease-in-out infinite;
   /* Overshoots past its resting size, so it slams down like a rubber stamp */
   --animate-stamp: stamp 0.45s cubic-bezier(0.3, 1.45, 0.55, 1) both;
 
@@ -68,6 +76,47 @@
       transform: scaleY(0);
     }
   }
+  @keyframes drop-in {
+    from {
+      transform: translateY(-6px) scale(0.96);
+      opacity: 0;
+    }
+  }
+  @keyframes howdy {
+    0% {
+      transform: translateY(0.4em) scale(0.5);
+      opacity: 0;
+    }
+    12%,
+    85% {
+      transform: none;
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-0.3em);
+      opacity: 0;
+    }
+  }
+  @keyframes tumble {
+    0% {
+      transform: translateX(-100%);
+    }
+    45%,
+    100% {
+      transform: translateX(var(--roll));
+    }
+  }
+  @keyframes hop {
+    0%,
+    100% {
+      transform: translateY(0);
+      animation-timing-function: ease-out;
+    }
+    50% {
+      transform: translateY(-35%);
+      animation-timing-function: ease-in;
+    }
+  }
   @keyframes stamp {
     from {
       transform: scale(2.3) rotate(-12deg);
@@ -77,6 +126,18 @@
       opacity: 1;
     }
   }
+}
+
+/* Phones turned sideways: too short to stack a character over its text, so layouts go side by side */
+@custom-variant short (@media (orientation: landscape) and (max-height: 520px));
+
+/* Numbers that change (the timer, scores, places, points) are set round and bold so they read at a
+   glance from across the room; the western display face is for titles. Fredoka has no even-width
+   digits, so counters that tick in place pin their own width (PointsTally.jsx). */
+@utility numerals {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 /* The pink gingham tablecloth behind everything; set --check-size to change the check */
@@ -306,7 +367,8 @@ html[data-transition='sweep']::view-transition-new(root) {
 }
 /* Floating points, outlined like the painted-sign lettering */
 .fx-t {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   text-shadow:

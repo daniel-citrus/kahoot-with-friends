@@ -10,18 +10,18 @@ npm start
 ```
 
 1. Open **http://localhost:3000/host** on the screen everyone can see.
-2. Players scan the QR code (or type the address shown under it), type a name and tap a character. Phones must be on the same Wi-Fi as the host computer.
+2. Players scan the QR code, type a name and tap a character. Anyone who can't scan can type the address instead: click **Join address** on the QR code to show it. Phones must be on the same Wi-Fi as the host computer.
 3. Pick a question bank and press **Start quiz**.
 
 Once the quiz starts it runs by itself: each question counts down, the answer shows for a few seconds, then the scoreboard, then the next question. A bar under each of those screens fills up as its time runs out. Press the button in the corner (or Space, Enter or the right arrow key) to skip ahead.
 
-**Pause** with the button beside it or the P key, and press it again to resume. The clock stops but the big screen stays as it is. Phones show a paused screen and nobody can answer until you resume. Paused time doesn't count against anyone's speed.
+**Pause** with the button beside it or the P key, and press it again to resume. The clock stops but the big screen stays as it is. While a question is open, phones show a paused screen and nobody can answer until you resume. At other times phones keep showing each player's result or place, with the countdown marked paused. Paused time doesn't count against anyone's speed.
 
 **End game** (bottom left) stops the quiz early and goes straight to the final results with the scores so far. It asks first, and a question that's still open doesn't count.
 
 **Characters:** each player is one of 16 characters, shown beside their name everywhere: the lobby, the player list during questions, the scoreboard, the podium and their own phone. Each character belongs to one player, so ones already picked are greyed out on the phone with that player's name. Players can switch characters until the quiz starts. With more than 16 players, characters get shared.
 
-**Characters come alive:** they drop into the lobby as players join and hop about while they wait, crouch and leap when the quiz starts, fidget once their player has locked in an answer and sweat as the clock runs out. Right answers get a celebration in each character's own style (the raincoat frog lands with a boing, the jellyfish drifts back down, the chick can't sit still), with lightning for the fastest answer and bigger parties for streaks of 2, 3 and 5. A miss gets a small sigh, never anything mean. The leader wears a crown on the scoreboard, and the podium ends with the winner crowned in confetti and fireworks while everyone dances. Phones show the same reactions for their player's own character.
+**Characters come alive:** they drop into the lobby as players join, say howdy in a speech bubble and hop about while they wait, crouch and leap when the quiz starts, fidget once their player has locked in an answer and sweat as the clock runs out. Right answers get a celebration in each character's own style (the raincoat frog lands with a boing, the jellyfish drifts back down, the chick can't sit still), with lightning for the fastest answer and bigger parties for streaks of 2, 3 and 5. A miss gets a small sigh, never anything mean. The leader wears a crown on the scoreboard, and the podium ends with the winner crowned in confetti and fireworks while everyone dances. Phones show the same reactions for their player's own character.
 
 The sparkle button at the top right, or the A key, turns the animations off and on, and the host screen remembers your choice. Phones have the same switch on their waiting screen. A computer or phone set to reduce motion gets gentle pulses and glows instead of jumping, spinning and confetti.
 
@@ -104,8 +104,8 @@ If a question has a mistake, the server skips it and prints why in its terminal.
 
 1. The question appears alone on the big screen for a few seconds, with its type on a tab above it.
 2. Answers open. Players answer on their phone. The player panel beside the question lights up each person as they lock in, without showing what they picked.
-3. The round ends when the timer runs out or everyone has answered. The big screen shows the right answer, a chart of how many players picked each answer (lettered to match the answers), and who got it right. Each phone shows that player's result and place.
-4. The scoreboard shows the top five, then the next question starts. After the last question, the final podium shows the top three and waits for you to play again.
+3. The round ends when the timer runs out or everyone has answered. The big screen shows the right answer, a chart of how many players picked each answer (lettered to match the answers), and who got it right. In the player list, each right answer's points pop up and add onto that player's score as the list re-sorts. Typed answers, number guesses and put-in-order questions have no options to count, so their chart shows how many got it right, got it wrong or didn't answer. Each phone shows that player's result and place.
+4. The scoreboard shows the top five: rows start in the order from before the question, then slide into their new places as the scores count up. Then the next question starts. After the last question, the final podium shows the top three and waits for you to play again.
 
 Each new screen on the big screen comes in with a transition picked at random: an iris, saloon doors, a push, a drop, a flip or a sweep. The answer reveal happens in place. Transitions are off when the computer is set to reduce motion.
 

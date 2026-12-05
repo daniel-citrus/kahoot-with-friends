@@ -5,6 +5,7 @@ import { msLeft } from '../shared/socket.js';
 import { LETTERS } from '../shared/format.js';
 import { BUTTON, INPUT, OPTION_COLORS } from '../shared/palette.js';
 import { dispatch, play, playerTimeLow } from '../anim/index.ts';
+import { CheckIcon } from '../shared/Marks.jsx';
 
 const HINTS = {
   single: 'Pick one',
@@ -16,13 +17,16 @@ const HINTS = {
   poll: 'Vote for one',
 };
 
-const SUBMIT = `${BUTTON} mt-2 px-4 py-[0.7em] text-[1.3rem]`;
+const SUBMIT = `${BUTTON} mt-2 px-4 py-[0.7em] text-[1.3rem] short:mt-0 short:py-[0.45em] short:text-[1.15rem]`;
+
+// Options two to a row on a phone held upright, all in one row on a phone turned sideways
+const OPTION_COLUMNS = { 2: 'grid-cols-1 short:grid-cols-2', 3: 'grid-cols-2 short:grid-cols-3', 4: 'grid-cols-2 short:grid-cols-4' };
 
 // `actor` is the player's id, for their character in the header: it nods at each pick and gets
 // nervous as time runs out.
 export function AnswerScreen({ q, clock, actor, onAnswer }) {
   return (
-    <main className="flex flex-1 flex-col gap-3.5 px-4 pt-3 pb-6">
+    <main className="flex flex-1 flex-col gap-3.5 px-4 pt-3 pb-6 short:gap-2 short:pt-2 short:pb-3">
       <Countdown label={`Question ${q.index + 1} of ${q.total}`} clock={clock} actor={actor} />
       <p className="text-center text-lg font-semibold">{HINTS[q.type]}</p>
       {q.type === 'text' || q.type === 'number' ? (
@@ -52,7 +56,7 @@ function Countdown({ label, clock, actor }) {
     <>
       <div className="flex items-center justify-between font-semibold">
         <span>{label}</span>
-        <span ref={seconds} aria-hidden="true" className="font-bold tabular-nums" />
+        <span ref={seconds} aria-hidden="true" className="numerals" />
       </div>
       <div className="h-2.5 overflow-hidden rounded-full border-2 border-ink bg-paper">
         <span ref={bar} className="block h-full origin-left bg-star data-[urgent=true]:bg-bow" />
@@ -85,12 +89,12 @@ function OptionAnswer({ q, actor, onAnswer }) {
 
   return (
     <>
-      <div className={`grid flex-1 auto-rows-fr gap-3.5 pb-1.5 ${count === 2 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+      <div className={`grid flex-1 auto-rows-fr gap-3.5 pb-1.5 short:gap-2.5 ${OPTION_COLUMNS[count]}`}>
         {q.options.map((text, i) => {
           const place = picks.indexOf(i);
           const picked = place !== -1;
           let mark = LETTERS[i];
-          if (picked) mark = q.type === 'order' ? place + 1 : '✓';
+          if (picked) mark = q.type === 'order' ? place + 1 : <CheckIcon className="w-[0.85em]" />;
           return (
             <button
               key={i}
@@ -98,11 +102,11 @@ function OptionAnswer({ q, actor, onAnswer }) {
               aria-pressed={many ? picked : undefined}
               aria-label={`${LETTERS[i]}: ${text}${picked && q.type === 'order' ? `, placed ${place + 1}` : ''}`}
               onClick={() => tap(i)}
-              className={`group flex touch-manipulation flex-col items-center justify-center gap-3 rounded-[18px] border-3 border-ink px-2.5 py-3.5 text-center text-[1.15rem] leading-[1.1] font-semibold wrap-anywhere shadow-drop transition-[translate,box-shadow] duration-75 select-none active:translate-y-1 active:shadow-pressed aria-pressed:translate-y-1 aria-pressed:shadow-[0_2px_0_var(--color-ink),inset_0_0_0_5px_var(--color-paper)] ${OPTION_COLORS[i].tile}`}
+              className={`group flex touch-manipulation flex-col items-center justify-center gap-3 rounded-[18px] border-3 border-ink px-2.5 py-3.5 text-center short:gap-1.5 short:py-2 text-[1.15rem] leading-[1.1] font-semibold wrap-anywhere shadow-drop transition-[translate,box-shadow] duration-75 select-none active:translate-y-1 active:shadow-pressed aria-pressed:translate-y-1 aria-pressed:shadow-[0_2px_0_var(--color-ink),inset_0_0_0_5px_var(--color-paper)] ${OPTION_COLORS[i].tile}`}
             >
               <span
                 aria-hidden="true"
-                className="grid aspect-square w-[2.4em] place-items-center rounded-full bg-ink font-display text-[1.4rem] leading-none text-paper group-aria-pressed:border-3 group-aria-pressed:border-ink group-aria-pressed:bg-paper group-aria-pressed:text-ink"
+                className="grid aspect-square w-[2.4em] place-items-center rounded-full bg-ink font-display text-[1.4rem] leading-none text-paper short:w-[2em] short:text-[1.2rem] group-aria-pressed:border-3 group-aria-pressed:border-ink group-aria-pressed:bg-paper group-aria-pressed:text-ink"
               >
                 {mark}
               </span>

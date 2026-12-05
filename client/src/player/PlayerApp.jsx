@@ -4,7 +4,7 @@ import { useFrame } from '../shared/hooks.js';
 import { fmt, nextStep } from '../shared/format.js';
 import { OPTION_COLORS } from '../shared/palette.js';
 import { PauseIcon } from '../shared/PauseIcon.jsx';
-import { CharacterArt } from '../shared/CharacterArt.jsx';
+import { createPlayerCues, dispatch, LiveCharacter } from '../anim/index.ts';
 import { ID_KEY, NAME_KEY, store } from './storage.js';
 import { messageFor } from './messages.js';
 import { JoinScreen } from './JoinScreen.jsx';
@@ -29,6 +29,7 @@ const TONE_HEX = {
   ...Object.fromEntries(OPTION_COLORS.map((c, i) => [`locked-${i}`, c.hex])),
 };
 const DARK_TONES = ['wrong', 'locked-0'];
+const cueAnimations = createPlayerCues();
 
 export function PlayerApp() {
   const [online, setOnline] = useState(true);
@@ -37,18 +38,24 @@ export function PlayerApp() {
   const [join, setJoin] = useState(null); // { error, field, busy } while the join form is showing
   const [taken, setTaken] = useState([]); // who has which character
   const playerId = useRef(store.get(ID_KEY));
+  const lastState = useRef(null); // the server's previous state, to animate what changed
+  const joining = useRef(false); // a name and character were just sent, so the character drops in
 
   // `field` says which step the error is about: 'name' or 'character'
   const showJoin = useCallback((error = '', field = null) => {
+    lastState.current = null;
     setState(null);
     setJoin({ error, field, busy: false });
   }, []);
 
   const handleJoin = useCallback(
     (res) => {
+      const fresh = joining.current;
+      joining.current = false;
       if (res.ok) {
         playerId.current = res.playerId;
         store.set(ID_KEY, res.playerId);
+        if (fresh) dispatch([{ key: `join:${res.playerId}`, actor: res.playerId, at: 'phone', reaction: 'join', exact: true }]);
         return; // the server's next state takes it from here
       }
       playerId.current = null;
@@ -76,6 +83,8 @@ export function PlayerApp() {
       showJoin('The host removed you from the game.');
     };
     const onState = (next) => {
+      dispatch(cueAnimations(lastState.current, next));
+      lastState.current = next;
       setJoin(null);
       setState(withDeadline(next));
     };
@@ -99,6 +108,7 @@ export function PlayerApp() {
 
   const submitJoin = (name, character) => {
     store.set(NAME_KEY, name);
+    joining.current = true;
     setJoin({ error: '', field: null, busy: true });
     socket.emit('player:join', { name, character }, handleJoin);
   };
@@ -106,6 +116,7 @@ export function PlayerApp() {
   const answer = (choice) => {
     if (state?.phase !== 'question' || state.answer != null) return;
     navigator.vibrate?.(30);
+    dispatch([{ actor: state.me.id, at: 'phone', reaction: 'answerSubmit' }]); // a hop as "Locked in" comes up
     setState((s) => ({ ...s, answer: choice })); // show "Locked in" right away; the server's next state confirms it
     socket.emit('player:answer', { choice });
   };
@@ -131,7 +142,8 @@ export function PlayerApp() {
           className={`flex items-center justify-between gap-3 border-b-3 px-4 py-3 text-[1.05rem] font-semibold ${!tone ? 'border-ink bg-paper' : `border-transparent ${DARK_TONES.includes(tone) ? 'bg-ink/25' : 'bg-white/35'}`}`}
         >
           <span className="flex min-w-0 items-center gap-2">
-            <CharacterArt id={state.me.character} className="-my-1.5 w-9" />
+            {/* Ponders while the answers are up, and gets nervous as the clock runs down */}
+            <LiveCharacter id={state.me.character} actor={state.me.id} placement="header" scale="mini" mood={screen === 'answer' ? 'thinking' : 'still'} className="-my-1.5 w-9" />
             <span className="truncate">{state.me.name}</span>
           </span>
           <span className="flex-none font-bold tabular-nums">
@@ -151,8 +163,8 @@ export function PlayerApp() {
       {(screen === 'answer' || screen === 'message') && (
         // Inert while paused, but still mounted so a half-made answer survives the pause
         <div inert={paused} className="flex flex-1 flex-col">
-          {screen === 'answer' && <AnswerScreen key={state.question.index} q={state.question} clock={state} onAnswer={answer} />}
-          {screen === 'message' && <MessageScreen msg={msg} />}
+          {screen === 'answer' && <AnswerScreen key={state.question.index} q={state.question} clock={state} actor={state.me.id} onAnswer={answer} />}
+          {screen === 'message' && <MessageScreen msg={msg} me={state.me} />}
           {screen === 'message' && <NextUp state={state} />}
         </div>
       )}
@@ -200,18 +212,36 @@ function NextUp({ state }) {
   );
 }
 
-function MessageScreen({ msg }) {
+function MessageScreen({ msg, me }) {
+  const key = JSON.stringify(msg);
   return (
     // Clipped sideways: a bonus stamping in starts wider than the phone
     <main aria-live="polite" className="flex flex-1 flex-col items-center justify-center gap-3.5 overflow-x-clip px-4 pt-5 pb-6 text-center">
-      {/* A new key remounts the parts, replaying their entrance only when the message changes */}
-      <Fragment key={JSON.stringify(msg)}>
-        {msg.character && <CharacterArt id={msg.character} className="w-[min(44vw,190px)] animate-rise-in" />}
+      {/* The character stays while messages change under it, reacting to each one, with the badge
+          pinned to its corner. Smaller when points and bonuses need the room. */}
+      <div className="relative">
+        <LiveCharacter
+          id={msg.character}
+          actor={me.id}
+          placement="phone"
+          scale="hero"
+          mood={msg.mood}
+          crown={Boolean(msg.crown)}
+          crownDelay={0.3}
+          shadow
+          className={`transition-[width] duration-300 ${msg.tally?.bonuses.length ? 'w-[min(30vw,120px,17vh)]' : 'w-[min(42vw,180px,24vh)]'}`}
+        />
         {msg.badge != null && (
-          <span className="inline-grid h-[92px] min-w-[92px] animate-rise-in place-items-center rounded-full border-4 border-ink bg-paper px-[18px] font-display text-[2.6rem] leading-none text-ink shadow-drop">
+          <span
+            key={key}
+            className="absolute -right-[18%] bottom-0 inline-grid h-[64px] min-w-[64px] animate-rise-in place-items-center rounded-full border-4 border-ink bg-paper px-[12px] font-display text-[1.9rem] leading-none text-ink shadow-drop-sm"
+          >
             {msg.badge}
           </span>
         )}
+      </div>
+      {/* A new key remounts the parts, replaying their entrance only when the message changes */}
+      <Fragment key={key}>
         <h1 className="animate-rise-in text-[clamp(2.2rem,11vw,3.4rem)] leading-none font-bold text-balance">{msg.title}</h1>
         {msg.tally && <PointsTally {...msg.tally} />}
         {msg.big != null && (

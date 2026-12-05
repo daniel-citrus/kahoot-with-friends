@@ -2,6 +2,9 @@ import { joinWords } from '@lib/questions.js';
 import { LETTERS, fmt, ordinal } from '../shared/format.js';
 
 // What the phone says between answers. Returns null when the phone should show the answer controls.
+// Each message shows the player's character too, in a mood (anim/types.ts) for what it does between
+// reactions: fidgeting while the answer's locked in, bouncy after getting it right. The leader's
+// wears a crown on the scoreboard and the podium.
 
 const INTRO_HINTS = {
   single: 'Read the question on the big screen.',
@@ -13,7 +16,7 @@ const INTRO_HINTS = {
   poll: 'It’s a poll, so there’s no wrong answer.',
 };
 
-const JOINED_LATE = { title: 'You’re in!', body: 'You’ll play from the next question.' };
+const JOINED_LATE = { title: 'You’re in!', body: 'You’ll play from the next question.', mood: 'lively' };
 
 // How each kind of bonus the server awards is named on the phone, given the player after scoring.
 const BONUS_LABELS = {
@@ -34,7 +37,7 @@ function answerLine(type, text) {
 }
 
 function lockedIn(q, answer) {
-  const base = { title: 'Locked in', body: 'Waiting for everyone else.' };
+  const base = { title: 'Locked in', body: 'Waiting for everyone else.', mood: 'waiting' };
   switch (q.type) {
     case 'multiple':
       return { ...base, badge: answer.map((i) => LETTERS[i]).join(''), body: `You picked ${joinWords(answer.map((i) => q.options[i]))}.` };
@@ -61,12 +64,17 @@ function revealMessage({ me, result, answer, question: q }) {
   }
   if (result.correct) {
     const bonuses = result.bonuses.map((b) => ({ ...(BONUS_LABELS[b.type]?.(me) ?? { label: 'Bonus' }), points: b.points }));
-    return { badge: '✓', title: 'Yeehaw!', tally: { base: result.speedPoints, bonuses }, body: rankLine, tone: 'right' };
+    return { badge: '✓', title: 'Yeehaw!', tally: { base: result.speedPoints, bonuses }, body: rankLine, tone: 'right', mood: 'happy' };
   }
   return { badge: '✕', title: 'Not this time', body: `${answerLine(q.type, result.correctAnswer)} ${rankLine}`, tone: 'wrong' };
 }
 
 export function messageFor(state) {
+  const msg = phaseMessage(state);
+  return msg && { character: state.me.character, mood: 'calm', ...msg };
+}
+
+function phaseMessage(state) {
   const { phase, me, question: q } = state;
   switch (phase) {
     case 'intro':
@@ -80,6 +88,8 @@ export function messageFor(state) {
       return {
         big: ordinal(me.rank),
         title: me.rank === 1 ? 'You’re in the lead' : 'Your place',
+        mood: me.rank === 1 ? 'happy' : 'calm',
+        crown: me.rank === 1,
         body: me.rank === 1 ? 'Everyone else is chasing you.' : state.result?.ahead ? standing(me, state.result.ahead) : '',
       };
     case 'podium':
@@ -89,6 +99,8 @@ export function messageFor(state) {
         title: me.rank === 1 ? 'You won!' : me.rank <= 3 ? 'You made the podium' : 'Good game',
         body: `You finished with ${fmt(me.score)} points.`,
         tone: me.rank <= 3 ? 'gold' : null,
+        mood: me.rank <= 3 ? 'happy' : 'lively',
+        crown: me.rank === 1,
       };
   }
   return null;

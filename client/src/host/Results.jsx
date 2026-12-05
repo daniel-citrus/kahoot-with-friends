@@ -1,5 +1,5 @@
-import { CharacterArt } from '../shared/CharacterArt.jsx';
 import { fmt } from '../shared/format.js';
+import { LiveCharacter } from '../anim/index.ts';
 import { StepBar } from './StepBar.jsx';
 import { transitionsOn } from './transitions.js';
 
@@ -23,7 +23,8 @@ export function Leaderboard({ state }) {
               className={`grid ${rise ? 'animate-rise-in' : ''} grid-cols-[1.4em_auto_minmax(0,1fr)_auto_auto] items-center gap-[1vw] rounded-2xl border-3 border-ink px-[1.6vw] py-[1.2vh] text-[clamp(1.1rem,min(2.3vw,4.4vh),2.8rem)] font-semibold shadow-drop outline-2 -outline-offset-8 outline-ink/22 outline-dashed ${i === 0 ? 'bg-star' : 'bg-paper'}`}
             >
               <span className="font-display tabular-nums">{p.rank}</span>
-              <CharacterArt id={p.character} className="-my-[0.35em] w-[1.6em]" />
+              {/* The leader wears the crown once the rows are in */}
+              <LiveCharacter id={p.character} actor={p.id} placement="board" crown={p.rank === 1} crownDelay={rise ? 0.6 : 1.1} className="-my-[0.35em] w-[1.6em]" />
               <span className="truncate">
                 {p.name}
                 {p.gained > 0 && <span className="ml-[0.6em] text-[0.55em] font-medium opacity-75">+{fmt(p.gained)}</span>}
@@ -66,7 +67,7 @@ export function Podium({ state }) {
         {state.podium.slice(3).map((p) => (
           <li key={p.id} className="flex items-center gap-[0.35em]">
             <span className="font-display">{p.rank}</span>
-            <CharacterArt id={p.character} className="-my-[0.3em] w-[1.6em]" />
+            <LiveCharacter id={p.character} actor={p.id} placement="podium" scale="mini" className="-my-[0.3em] w-[1.6em]" />
             {p.name} <span>{fmt(p.score)}</span>
           </li>
         ))}
@@ -83,10 +84,19 @@ function Step({ player, place }) {
         style={{ animationDelay: `${delay + 0.45}s` }}
         className={`animate-rise-in pb-[1.4vh] text-center ${player ? '' : 'invisible'}`}
       >
-        {/* Each player's character stands on their step, the winner's biggest */}
+        {/* Each player's character drops onto their step, the winner's biggest and crowned as they land
+            (the drop and celebrations are cued in anim/cues.ts, timed to these delays) */}
         {player && (
-          <CharacterArt
+          <LiveCharacter
+            key={player.id} // a fresh character if someone else takes this step
             id={player.character}
+            actor={player.id}
+            placement="podium"
+            scale="hero"
+            mood="happy"
+            shadow
+            crown={place === 1}
+            crownDelay={delay + 0.9}
             className={`mx-auto mb-[0.4vh] block ${place === 1 ? 'w-[min(8.5vw,14vh)]' : 'w-[min(6.5vw,11vh)]'}`}
           />
         )}

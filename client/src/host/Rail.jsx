@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { fmt, plural } from '../shared/format.js';
 import { prefersReducedMotion } from '../shared/hooks.js';
-import { CharacterArt } from '../shared/CharacterArt.jsx';
+import { LiveCharacter } from '../anim/index.ts';
 
 const ROW_LOOK = {
   idle: 'border-transparent bg-white/10',
@@ -30,6 +30,14 @@ const CHARACTER_SIZE = {
   normal: '-my-[0.3em] w-[1.8em]',
   dense: '-my-[0.2em] w-[1.4em]',
 };
+
+// While a question is open, characters ponder until their player locks in, then fidget in suspense.
+const QUESTION_MOODS = { waiting: 'thinking', answered: 'waiting' };
+
+function moodOf(p, phase, status) {
+  if (!p.connected) return 'still';
+  return phase === 'question' ? QUESTION_MOODS[status] : 'calm';
+}
 
 function statusOf(p, phase) {
   if (phase === 'question') return p.answered ? 'answered' : 'waiting';
@@ -96,7 +104,8 @@ export function Rail({ state }) {
       <h2 id="rail-title" aria-live="polite" className="text-[clamp(0.95rem,1.35vw,1.5rem)] font-semibold tabular-nums">
         {railTitle(state)}
       </h2>
-      <ol className={`grid min-h-0 content-start overflow-hidden ${size === 'dense' ? 'gap-[0.5vh]' : 'gap-[0.8vh]'}`}>
+      {/* Padded up into the gap above, so the top row's characters can hop without being clipped */}
+      <ol className={`-mt-[0.6em] grid min-h-0 content-start overflow-hidden pt-[0.6em] ${size === 'dense' ? 'gap-[0.5vh]' : 'gap-[0.8vh]'}`}>
         {players.map((p) => {
           const status = statusOf(p, phase);
           const label = {
@@ -114,7 +123,7 @@ export function Rail({ state }) {
               {/* The character spills into the row's padding so rows stay as short as the text; the
                   status dot sits on its corner */}
               <span className={`relative ${CHARACTER_SIZE[size]}`}>
-                <CharacterArt id={p.character} className="w-full" />
+                <LiveCharacter id={p.character} actor={p.id} placement="rail" scale="mini" mood={moodOf(p, phase, status)} className="w-full" />
                 {status !== 'idle' && (
                   <span
                     role="img"

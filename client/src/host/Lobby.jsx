@@ -1,6 +1,6 @@
 import { socket } from '../shared/socket.js';
 import { plural } from '../shared/format.js';
-import { CharacterArt } from '../shared/CharacterArt.jsx';
+import { LiveCharacter } from '../anim/index.ts';
 
 // Character cards start big and shrink as the room fills up, so everyone fits without scrolling.
 function cardSize(count) {
@@ -32,19 +32,29 @@ export function Lobby({ state, setup }) {
           {players.length === 0 && (
             <p className="text-[clamp(1rem,1.5vw,1.6rem)]">Players appear here as they join.</p>
           )}
-          {/* Each player is their character over a name tag */}
+          {/* Each player is their character over a name tag. Characters drop in as players join and
+              hop about while they wait. The scrolling box reaches up and out into the space around
+              the list (and pads back in), so their hops have room before it clips them */}
           <ul
-            className={`flex max-h-[46vh] flex-wrap gap-x-[1.2vw] gap-y-[1.6vh] overflow-auto pt-[0.4em] pb-2 ${cardSize(players.length)}`}
+            className={`-mx-[0.6em] -mt-[1.2em] flex max-h-[calc(46vh+1.2em)] flex-wrap gap-x-[1.2vw] gap-y-[1.6vh] overflow-auto px-[0.6em] pt-[1.6em] pb-2 ${cardSize(players.length)}`}
           >
             {players.map((p) => (
               <li
                 key={p.id}
                 title={p.connected ? '' : 'Disconnected'}
-                className={`flex w-max animate-chip-in flex-col items-center ${p.connected ? '' : 'opacity-50 grayscale'}`}
+                className={`flex w-max flex-col items-center ${p.connected ? '' : 'opacity-50 grayscale'}`}
               >
                 <span className="relative">
-                  {/* Keyed by character, so a swap pops the new one in */}
-                  <CharacterArt key={p.character} id={p.character} className="w-(--card) animate-chip-in" />
+                  <LiveCharacter
+                    id={p.character}
+                    actor={p.id}
+                    placement="lobby"
+                    scale={players.length <= 6 ? 'hero' : 'small'}
+                    mood={p.connected ? 'lively' : 'still'}
+                    shadow
+                    hover
+                    className="w-(--card)"
+                  />
                   <button
                     type="button"
                     aria-label={`Remove ${p.name}`}
@@ -54,7 +64,7 @@ export function Lobby({ state, setup }) {
                     ✕
                   </button>
                 </span>
-                <span className="-mt-[0.5em] max-w-[max(var(--card),9em)] truncate rounded-full border-3 border-ink bg-paper px-[0.65em] py-[0.05em] font-semibold shadow-drop-sm">
+                <span className="relative -mt-[0.5em] max-w-[max(var(--card),9em)] animate-chip-in truncate rounded-full border-3 border-ink bg-paper px-[0.65em] py-[0.05em] font-semibold shadow-drop-sm">
                   {p.name}
                 </span>
               </li>

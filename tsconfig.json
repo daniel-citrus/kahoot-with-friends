@@ -1,0 +1,24 @@
+{
+  // Type-checks the character animation system (client/src/anim) and its dev playground. The rest of
+  // the app is plain JavaScript; Vite compiles both, this only checks.
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": false,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": ["node"],
+    "paths": { "@lib/*": ["./lib/*"] }
+  },
+  "include": ["client/src/vite-env.d.ts", "client/src/anim/**/*", "client/src/playground/**/*"]
+}

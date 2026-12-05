@@ -4,15 +4,19 @@ import { checkBoot, socket, withDeadline } from '../shared/socket.js';
 import { Logo } from '../shared/Emblem.jsx';
 import { PauseIcon, PlayIcon } from '../shared/PauseIcon.jsx';
 import { BUTTON, QUIET_BUTTON } from '../shared/palette.js';
+import { createHostCues, dispatch, toggleAnimations } from '../anim/index.ts';
 import { Lobby } from './Lobby.jsx';
 import { Round } from './Round.jsx';
 import { Leaderboard, Podium } from './Results.jsx';
+import { MotionButton } from './MotionButton.jsx';
 import { SoundButton } from './SoundButton.jsx';
 import { cueChange, initSounds, toggleSound } from './sounds.js';
-import { changeSlide, slideOf } from './transitions.js';
+import { changeSlide, slideOf, transitionsOn } from './transitions.js';
 
 const ROUND_PHASES = ['intro', 'question', 'reveal'];
 const PAUSABLE = ['intro', 'question', 'reveal', 'leaderboard'];
+const SLIDE_LEAD = 0.7; // seconds a slide transition takes, which characters on the new slide wait out
+const cueAnimations = createHostCues();
 
 function nextLabel(state, connected) {
   switch (state.phase) {
@@ -48,6 +52,8 @@ export function HostApp() {
     };
     const onState = (next) => {
       cueChange(latest.current, next);
+      const newSlide = latest.current && slideOf(latest.current) !== slideOf(next);
+      dispatch(cueAnimations(latest.current, next, { lead: newSlide && transitionsOn() ? SLIDE_LEAD : 0 }));
       latest.current = withDeadline(next);
       if (swapping.current) return; // the slide change under way shows the newest state when it runs
       const show = () => {
@@ -123,6 +129,8 @@ export function HostApp() {
         togglePause.current();
       } else if (e.key === 'm' || e.key === 'M') {
         toggleSound();
+      } else if ((e.key === 'a' || e.key === 'A') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        toggleAnimations();
       } else if (e.key === 'Escape') {
         keepPlaying.current();
       }
@@ -153,6 +161,7 @@ export function HostApp() {
                 Full screen
               </button>
             )}
+            <MotionButton />
             <SoundButton />
           </div>
         </header>

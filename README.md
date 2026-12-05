@@ -21,6 +21,10 @@ Once the quiz starts it runs by itself: each question counts down, the answer sh
 
 **Characters:** each player is one of 16 characters, shown beside their name everywhere: the lobby, the player list during questions, the scoreboard, the podium and their own phone. Each character belongs to one player, so ones already picked are greyed out on the phone with that player's name. Players can switch characters until the quiz starts. With more than 16 players, characters get shared.
 
+**Characters come alive:** they drop into the lobby as players join and hop about while they wait, crouch and leap when the quiz starts, fidget once their player has locked in an answer and sweat as the clock runs out. Right answers get a celebration in each character's own style (the raincoat frog lands with a boing, the jellyfish drifts back down, the chick can't sit still), with lightning for the fastest answer and bigger parties for streaks of 2, 3 and 5. A miss gets a small sigh, never anything mean. The leader wears a crown on the scoreboard, and the podium ends with the winner crowned in confetti and fireworks while everyone dances. Phones show the same reactions for their player's own character.
+
+The sparkle button at the top right, or the A key, turns the animations off and on, and the host screen remembers your choice. Phones have the same switch on their waiting screen. A computer or phone set to reduce motion gets gentle pulses and glows instead of jumping, spinning and confetti.
+
 **Sound** comes from the big screen only, so the room hears one speaker instead of every phone. Browsers keep a page silent until it's clicked, so click once on the host screen (picking a question bank counts). The speaker button at the top right, or the M key, turns sound off and on, and the host screen remembers your choice.
 
 Open pages reload by themselves when the server restarts, so everyone gets the latest version.
@@ -105,6 +109,8 @@ If a question has a mistake, the server skips it and prints why in its terminal.
 
 Each new screen on the big screen comes in with a transition picked at random: an iris, saloon doors, a push, a drop, a flip or a sweep. The answer reveal happens in place. Transitions are off when the computer is set to reduce motion.
 
+When the answer shows, everyone who got it right celebrates first, then the rest react: the fastest right answer gets lightning, a streak of 2 a double jump, 3 a dance with a glow, 5 or more a supercharged leap with confetti, and losing a streak a quick deflate and bounce back.
+
 **Scoring:** a correct answer earns 1,000 points if answered instantly, sliding down to 500 at the buzzer. Each correct answer in a row after the first adds 100 more, up to +500. Polls don't affect points or streaks.
 
 ## Working on the code
@@ -115,12 +121,24 @@ npm run dev
 
 This runs the server with the app served through Vite, so edits to the screens show up without a rebuild. The server restarts itself when `server.js` or `lib/` changes. Phones can join the dev server the same way.
 
+The dev server also has the **animation playground** at **http://localhost:3000/playground**: pick characters, play any reaction on 1 to 20 of them, run the real choreography (players joining, a reveal with mixed results, the scoreboard, the final podium) through the real screens, try the speed, intensity, particle and reduced-motion settings, and check which reactions interrupt which. It isn't part of `npm start`.
+
+```sh
+npm test          # the animation cues, priorities and character catalog
+npm run typecheck # the animation code is TypeScript; this checks it (Vite compiles it either way)
+```
+
 - `server.js`: the game: phases, timers, scoring and the Socket.IO events
 - `lib/questions.js`: question types: checking, shuffling and grading (shared by the server, the setup tool and the phones)
 - `lib/store.js`: reading and writing `config.json` and `quizzes/`
-- `lib/characters.js`: the characters players pick from. Each one's picture is `client/public/characters/<id>.webp` (320×320 with a transparent background); add both to add a character.
+- `lib/characters.js`: the characters players pick from. Each one's picture is `client/public/characters/<id>.webp` (320×320 with a transparent background); add both to add a character. It moves like a typical character until you give it a personality in `client/src/anim/personalities.ts` (and where it sits in its picture in `bounds.ts`, for its crown and shadow).
 - `setup.js`: the terminal setup tool
 - `client/`: the React + Tailwind app. `host.html` is the big screen, `index.html` the phone. Colors, fonts and animations are in `client/src/styles.css`.
+- `client/src/anim/`: the character animations, built with [GSAP](https://gsap.com):
+  - `cues.ts` turns each new game state into animation events by comparing it with the one before, like `sounds.js` does for sounds, so a resent state or a reconnect replays nothing. `director.ts` hands each event to that player's character, waiting a moment if it hasn't appeared yet and dropping events it has already played.
+  - `LiveCharacter.tsx` draws a character inside nested layers (idle, position, rotation, squash) so animations never fight over one transform, and `actor.ts` runs it: one reaction at a time, by priority (`priority.ts`: the podium beats streaks beats answers beats the scoreboard beats taps beats idling), then back to its idle loop (`idle.ts`).
+  - `reactions.ts` has what each event looks like and the routines characters pick from, built from the moves in `moves.ts`. `personalities.ts` decides which routines each character favors and how it moves: bouncy, floaty, heavy, jittery.
+  - `fx/` is the layer of particles over the page (stars, hearts, confetti, fireworks), capped so a big moment can't slow the screen down.
 - `client/public/sfx/`: the sound effects, from [Mixkit](https://mixkit.co/free-sound-effects/) (free to use, no credit needed). Which sound plays when, and how loud, is in `client/src/host/sounds.js`.
 
 ## Good to know

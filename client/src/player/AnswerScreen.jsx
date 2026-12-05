@@ -4,6 +4,7 @@ import { useFrame } from '../shared/hooks.js';
 import { msLeft } from '../shared/socket.js';
 import { LETTERS } from '../shared/format.js';
 import { BUTTON, INPUT, OPTION_COLORS } from '../shared/palette.js';
+import { dispatch, play, playerTimeLow } from '../anim/index.ts';
 
 const HINTS = {
   single: 'Pick one',
@@ -17,26 +18,32 @@ const HINTS = {
 
 const SUBMIT = `${BUTTON} mt-2 px-4 py-[0.7em] text-[1.3rem]`;
 
-export function AnswerScreen({ q, clock, onAnswer }) {
+// `actor` is the player's id, for their character in the header: it nods at each pick and gets
+// nervous as time runs out.
+export function AnswerScreen({ q, clock, actor, onAnswer }) {
   return (
     <main className="flex flex-1 flex-col gap-3.5 px-4 pt-3 pb-6">
-      <Countdown label={`Question ${q.index + 1} of ${q.total}`} clock={clock} />
+      <Countdown label={`Question ${q.index + 1} of ${q.total}`} clock={clock} actor={actor} />
       <p className="text-center text-lg font-semibold">{HINTS[q.type]}</p>
       {q.type === 'text' || q.type === 'number' ? (
         <TypedAnswer number={q.type === 'number'} onAnswer={onAnswer} />
       ) : (
-        <OptionAnswer q={q} onAnswer={onAnswer} />
+        <OptionAnswer q={q} actor={actor} onAnswer={onAnswer} />
       )}
     </main>
   );
 }
 
-function Countdown({ label, clock }) {
+function Countdown({ label, clock, actor }) {
   const seconds = useRef();
   const bar = useRef();
+  const lowest = useRef(null); // the lowest second shown so far
   useFrame(() => {
     const left = msLeft(clock);
     const s = Math.ceil(left / 1000);
+    // Only on a new low, and not on the first frame, so a reload doesn't set the character off
+    if (lowest.current !== null && s < lowest.current) dispatch(playerTimeLow({ id: actor }, s));
+    lowest.current = Math.min(lowest.current ?? s, s);
     seconds.current.textContent = s;
     bar.current.style.transform = `scaleX(${left / clock.durationMs})`;
     bar.current.dataset.urgent = s <= 5;
@@ -56,7 +63,7 @@ function Countdown({ label, clock }) {
 
 // Single choice, true/false and polls answer on the first tap. Multiple choice toggles
 // picks; "put in order" numbers the options as they're tapped (tap again to take one back).
-function OptionAnswer({ q, onAnswer }) {
+function OptionAnswer({ q, actor, onAnswer }) {
   const [picks, setPicks] = useState([]);
   const many = q.type === 'multiple' || q.type === 'order';
   const count = q.options.length;
@@ -64,6 +71,7 @@ function OptionAnswer({ q, onAnswer }) {
   const tap = (i) => {
     if (!many) return onAnswer(i);
     navigator.vibrate?.(10);
+    play(actor, 'header', 'answerPick');
     setPicks((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]));
   };
 

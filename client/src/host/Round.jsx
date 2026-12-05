@@ -3,6 +3,7 @@ import { useFrame } from '../shared/hooks.js';
 import { msLeft } from '../shared/socket.js';
 import { LETTERS } from '../shared/format.js';
 import { OPTION_COLORS } from '../shared/palette.js';
+import { dispatch, hostTimeLow } from '../anim/index.ts';
 import { Rail } from './Rail.jsx';
 import { play } from './sounds.js';
 import { StepBar } from './StepBar.jsx';
@@ -78,7 +79,10 @@ function Timer({ clock }) {
     const seconds = Math.ceil(left / 1000);
     // Ticks through the last five seconds. Only on a new low, since each update from the server can
     // nudge the clock back a hair, and not on the first frame, so a reload doesn't tick.
-    if (lowest.current !== null && seconds < lowest.current && seconds > 0 && seconds <= 5) play('tick');
+    if (lowest.current !== null && seconds < lowest.current && seconds > 0 && seconds <= 5) {
+      play('tick');
+      dispatch(hostTimeLow(clock, seconds)); // players still thinking get more and more nervous
+    }
     lowest.current = Math.min(lowest.current ?? seconds, seconds);
     number.current.textContent = seconds;
     ring.current.style.setProperty('--p', left / clock.durationMs);

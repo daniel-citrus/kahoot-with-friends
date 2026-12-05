@@ -239,6 +239,10 @@ function reveal() {
     p.score += points;
     p.result = { answered: true, correct, points, speedPoints, bonuses };
   }
+  // The quickest right answer gets a lightning celebration on the screens. Ties share it. Cosmetic only.
+  const right = [...game.players.values()].filter((p) => p.result.correct);
+  const quickest = Math.max(...right.map((p) => p.result.speedPoints));
+  if (game.players.size > 1) for (const p of right) p.result.fastest = p.result.speedPoints === quickest;
   const most = Math.max(...game.counts);
   game.pollTop = isPoll && most > 0 ? joinWords(q.options.filter((_, i) => game.counts[i] === most)) : '';
   assignRanks('rank');
@@ -325,6 +329,7 @@ function hostView(order = ranked()) {
     players: (game.phase === 'lobby' ? [...game.players.values()] : order).map((p) => ({
       ...card(p),
       connected: p.connected,
+      streak: p.streak, // right answers in a row, for the characters' streak celebrations
       answered: Boolean(p.answer), // never which answer, so the big screen can't give it away
       result: game.phase === 'reveal' ? p.result : null,
     })),
@@ -404,6 +409,11 @@ if (DEV) {
   });
   app.get('/host', (req, _res, next) => {
     req.url = '/host.html';
+    next();
+  });
+  // The character animation playground: development only, never built into dist/
+  app.get('/playground', (req, _res, next) => {
+    req.url = '/playground.html';
     next();
   });
   app.use(vite.middlewares);

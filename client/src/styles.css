@@ -224,6 +224,103 @@ html[data-transition='sweep']::view-transition-new(root) {
   }
 }
 
+/* Living characters (client/src/anim). A character is a stack of layers, each moved by one kind
+   of animation, around the untouched picture. LiveCharacter sets --top, --bottom, --feet-l and
+   --feet-w from where the character sits in its picture, as fractions. In the components layer, so
+   width and display utilities on a character win over these defaults. */
+@layer components {
+  .live-char {
+    position: relative;
+    display: inline-block;
+    aspect-ratio: 1;
+    flex: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+.lc-layer {
+  position: absolute;
+  inset: 0;
+}
+.lc-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-user-drag: none;
+}
+.lc-shadow {
+  position: absolute;
+  left: calc(var(--feet-l) * 100% - 5%);
+  width: calc(var(--feet-w) * 100% + 10%);
+  top: calc(var(--bottom) * 100% - 4.5%);
+  height: 9%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(59 30 28 / 0.3), rgb(59 30 28 / 0.12) 70%, transparent);
+}
+/* The glow behind a character on a streak; actor.ts sets --aura to the character's color */
+.lc-aura {
+  position: absolute;
+  inset: -16%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--aura, #ffd84a), color-mix(in srgb, var(--aura, #ffd84a) 45%, transparent) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.lc-crown {
+  position: absolute;
+  left: 31%;
+  width: 38%;
+  top: calc(var(--top) * 100%);
+  translate: 0 -78%;
+  opacity: 0;
+  transform-origin: 50% 100%;
+}
+.lc-crown svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+/* Particles, crowns and confetti fly in one click-through layer over the page (anim/fx/layer.ts) */
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.fx-p,
+.fx-t {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+.fx-p > i,
+.fx-p svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* Floating points, outlined like the painted-sign lettering */
+.fx-t {
+  font-family: var(--font-display);
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow:
+    0.05em 0 0 var(--color-ink),
+    -0.05em 0 0 var(--color-ink),
+    0 0.05em 0 var(--color-ink),
+    0 -0.05em 0 var(--color-ink),
+    0.04em 0.04em 0 var(--color-ink),
+    -0.04em 0.04em 0 var(--color-ink),
+    0.04em -0.04em 0 var(--color-ink),
+    -0.04em -0.04em 0 var(--color-ink),
+    0 0.13em 0 var(--color-ink);
+}
+
 @layer base {
   body {
     @apply gingham;

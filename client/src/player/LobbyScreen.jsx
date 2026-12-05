@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { characterById } from '@lib/characters.js';
-import { CharacterArt } from '../shared/CharacterArt.jsx';
 import { QUIET_BUTTON } from '../shared/palette.js';
+import { animationsOn, getSettings, LiveCharacter, subscribeSettings, toggleAnimations } from '../anim/index.ts';
 import { socket } from '../shared/socket.js';
 import { CharacterGrid } from './CharacterGrid.jsx';
 
@@ -41,7 +41,8 @@ export function LobbyScreen({ me, taken }) {
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-3.5 px-4 pt-5 pb-6 text-center">
-      <CharacterArt key={me.character} id={me.character} alt={mine?.name} className="w-[min(52vw,230px)] animate-rise-in" />
+      {/* Drops in on joining, pops and spins on a swap (cued in anim/cues.ts), and hops about while waiting */}
+      <LiveCharacter id={me.character} actor={me.id} placement="phone" scale="hero" mood="lively" shadow alt={mine?.name} className="w-[min(52vw,230px)]" />
       <h1 className="text-[clamp(2.2rem,11vw,3.4rem)] leading-none font-bold text-balance">Howdy, partner!</h1>
       <p className="max-w-[30ch] text-xl leading-[1.35] text-pretty">You’re in. Watch the big screen. The game starts soon.</p>
       <button
@@ -54,6 +55,19 @@ export function LobbyScreen({ me, taken }) {
       >
         Change character
       </button>
+      <MotionToggle />
     </main>
+  );
+}
+
+// For anyone who'd rather the characters kept still. Phones set to reduce motion get gentle
+// pulses instead of jumping without this.
+function MotionToggle() {
+  useSyncExternalStore(subscribeSettings, getSettings);
+  const on = animationsOn();
+  return (
+    <button type="button" onClick={toggleAnimations} className="mt-1 font-semibold underline underline-offset-4">
+      {on ? 'Turn off animations' : 'Turn animations back on'}
+    </button>
   );
 }

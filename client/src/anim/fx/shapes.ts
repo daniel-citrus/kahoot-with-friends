@@ -58,4 +58,5 @@ export const PALETTES = {
   sigh: ['#fffaf2'],
   light: ['#fffaf2'],
   dark: [INK],
+  dust: ['#f9e6c8', '#f1d5ab', '#fffaf2'],
 } as const;

@@ -1,7 +1,7 @@
 // Shared vocabulary for the character animation system. See README: "Character animations".
 
 /** Where on screen a character is drawn. Events are aimed at a player's character in one placement. */
-export type Placement = 'lobby' | 'rail' | 'board' | 'podium' | 'phone' | 'header' | 'grid' | 'stage';
+export type Placement = 'lobby' | 'opening' | 'rail' | 'board' | 'podium' | 'phone' | 'header' | 'grid' | 'stage';
 
 /** How big the character is drawn, which scales how far it moves and how many particles it throws. */
 export type Scale = 'mini' | 'small' | 'hero';
@@ -19,6 +19,8 @@ export type ReactionName =
   | 'select'
   | 'hover'
   | 'gameStart'
+  | 'rideIn'
+  | 'rideOff'
   | 'newQuestion'
   | 'answerPick'
   | 'answerSubmit'
@@ -82,6 +84,7 @@ export interface Point {
 
 /** The nested elements that make up a character on screen, so moves never fight over one transform. */
 export interface Rig {
+  /** The character's place on the page. Only riding across the screen moves it, shadow and all (the opening). */
   root: HTMLElement;
   shadow: HTMLElement | null;
   /** Idle loop: breathing, floating, swaying. */

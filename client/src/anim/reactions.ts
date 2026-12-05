@@ -7,6 +7,7 @@ import {
   dur,
   emit,
   floatUp,
+  gallop,
   glow,
   hops,
   jump,
@@ -84,6 +85,8 @@ function rising(c: Ctx, t: number, o: SprayOptions = {}) {
 // Idle flourishes run with no particles at all (density 0), so these check before throwing any
 const thud = (c: Ctx, color?: string) => () => c.density > 0 && fx.impact(c.point('feet'), color ?? c.contrast);
 const ring = (c: Ctx, color: string, anchor: Anchor = 'center') => () => c.density > 0 && fx.ring(c.point(anchor), color);
+// Dust from the feet toward `dir`: one puff, or a spray of `count` when there are few enough to afford it
+const kick = (c: Ctx, dir: 1 | -1, count = 1) => () => c.density > 0 && fx.dust(c.point('feet'), { dir, count: c.density > 0.4 ? count : 1 });
 
 // ---------- Routines ----------
 
@@ -423,6 +426,15 @@ type Reaction = (c: Ctx, o: ReactionOptions) => void;
 
 const run = (c: Ctx, name: string) => ROUTINES[name](c);
 
+// The opening's riders (host/Opening.jsx) gallop in from a screen's width to the left, all at the same
+// pace so the line never bunches up, and skid to a stop; later they leap, wind up and dash off to the
+// right. The same lengths whoever's riding, since anim/cues.ts times the opening to them.
+const GALLOP = 0.85;
+const SKID = 0.35;
+const WIND_UP = 0.35;
+const DASH = 0.45;
+const screenWidth = () => document.documentElement.clientWidth;
+
 function floatPoints(c: Ctx, o: ReactionOptions, t = 0.05) {
   if (o.points) emit(c, t, () => fx.score(c.point('head'), `+${o.points!.toLocaleString()}`));
 }
@@ -454,6 +466,53 @@ export const REACTIONS: Record<ReactionName, Reaction> = {
     t = squashTo(c, 1 + k * 0.8, 1 - k, 0.15, 'none', t); // sinking a little deeper, about to spring
     jump(c, { height: 58, prep: 0, at: t, spins: chance(0.3) ? sign() : 0, onLand: thud(c) });
     sparkle(c, t + dur(c, 0.45), { count: 8 });
+  },
+  rideIn(c) {
+    const { root, turn, squash } = c.rig;
+    const away = screenWidth();
+    // Steady until the last stretch, then sliding to a stop: the slide starts at the gallop's speed
+    const slide = (away * SKID) / (2 * GALLOP + SKID);
+    c.tl
+      .fromTo(root, { x: -away }, { x: -slide, duration: GALLOP, ease: 'none', immediateRender: true }, 0)
+      .to(root, { x: 0, duration: SKID, ease: 'power1.out' }, GALLOP);
+    gallop(c, { length: GALLOP, onStep: kick(c, -1) });
+    // The skid: leaning back and digging in, spraying dust ahead
+    const k = Math.min(0.3, 0.14 * c.p.squish);
+    c.tl
+      .to(turn, { rotation: -16 * c.zest, duration: 0.12, ease: 'back.out(2)' }, GALLOP)
+      .to(squash, { scaleX: 1 + k * 0.8, scaleY: 1 - k, duration: 0.1, ease: 'power2.out' }, GALLOP);
+    for (const at of [0, 0.1, 0.2]) emit(c, GALLOP + at, kick(c, 1, 2));
+    // Stopped: carried forward over their feet, then wobbling upright
+    const stop = GALLOP + SKID;
+    c.tl
+      .to(turn, { rotation: 9 * c.zest, duration: 0.1, ease: 'power2.out' }, stop)
+      .to(turn, { rotation: 0, duration: 0.6, ease: 'elastic.out(1.1, 0.45)' }, stop + 0.1);
+    springBack(c, stop);
+  },
+  rideOff(c) {
+    const { root, move, turn, squash } = c.rig;
+    // Gathering itself, then springing up half a second in (as "Let's ride!" stamps on) and landing
+    // in time to dash, however floaty: everyone's off together
+    const k = Math.min(0.3, 0.22 * c.p.squish);
+    squashTo(c, 1 + k * 0.6, 1 - k * 0.75, 0.35, 'power2.out', 0);
+    squashTo(c, 1 + k * 0.8, 1 - k, 0.15, 'none', 0.35);
+    jump(c, { height: 52, prep: 0, at: 0.5, air: 0.6, spins: chance(0.3) ? sign() : 0, onLand: thud(c) });
+    sparkle(c, 0.8, { count: 8 });
+    // Winding up: leaning back with its feet a blur, kicking up dust
+    const wind = 1.2;
+    c.tl.to(turn, { rotation: -13 * c.zest, duration: 0.12, ease: 'back.out(2)' }, wind);
+    for (let i = 0; i < 6; i++) c.tl.to(move, { yPercent: i % 2 ? 0 : -4 * c.amp, duration: 0.055, ease: 'sine.inOut' }, wind + i * 0.058);
+    for (const at of [0.04, 0.16, 0.28]) emit(c, wind + at, kick(c, -1));
+    // And off: leaning in, stretched by the speed, leaving a cloud of dust hanging where it stood
+    const go = wind + WIND_UP;
+    c.tl
+      .to(turn, { rotation: 15 * c.zest, duration: 0.1, ease: 'power2.out' }, go)
+      .to(squash, { scaleX: 1.2, scaleY: 0.86, duration: 0.12, ease: 'power2.out' }, go)
+      .to(root, { x: screenWidth(), duration: DASH, ease: 'power2.in' }, go);
+    const some = (n: number) => Math.max(2, Math.round(n * c.density));
+    emit(c, go, () => c.density > 0 && fx.poof(c.point('feet'), { dir: 1, count: some(6) }));
+    emit(c, go + 0.05, () => c.density > 0 && fx.speedLines(c.point('center'), { color: c.contrast, count: some(5), dir: 1 }));
+    mark(c, go + DASH);
   },
   newQuestion(c) {
     const from = rand(10, 18) * sign() * c.amp;

@@ -15,6 +15,8 @@ const JITTER = 0.12; // seconds of random offset, so a crowd never moves in lock
 
 const actors = new Set<Actor>();
 const pending: { event: AnimEvent; until: number }[] = [];
+const waiting = new Set<{ at: Placement; call: gsap.core.Tween }>(); // events still sitting out their delay
+const held = new Set<Placement>();
 const seen = new Set<string>();
 const listeners = new Set<(entry: PlayLog) => void>();
 
@@ -79,9 +81,32 @@ export function dispatch(events: AnimEvent[]) {
       if (seen.size > SEEN_LIMIT) seen.delete(seen.values().next().value!);
     }
     const delay = (event.delay ?? 0) + (event.exact ? 0 : Math.random() * JITTER);
-    if (delay > 0) gsap.delayedCall(delay, () => deliver(event));
+    if (delay > 0) wait(event, delay);
     else deliver(event);
   }
+}
+
+function wait(event: AnimEvent, delay: number) {
+  const timer = {
+    at: event.at,
+    call: gsap.delayedCall(delay, () => {
+      waiting.delete(timer);
+      deliver(event);
+    }),
+  };
+  if (held.has(event.at)) timer.call.pause();
+  waiting.add(timer);
+}
+
+/**
+ * Holds every character in a placement where it is, along with the events still waiting to play
+ * there, or lets them carry on: a paused game freezes the opening mid-scene.
+ */
+export function hold(at: Placement, on: boolean) {
+  if (on) held.add(at);
+  else held.delete(at);
+  for (const t of waiting) if (t.at === at) t.call.paused(on);
+  for (const a of actorsAt(at)) a.hold(on);
 }
 
 /** Plays a reaction on one player's character right now, with no key. Returns whether it started. */

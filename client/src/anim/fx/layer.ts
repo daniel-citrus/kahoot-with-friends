@@ -472,6 +472,39 @@ export function impact(pt: Point, color: string = PALETTES.dark[0]) {
   }
 }
 
+/** Dust kicked up from the feet, puffing out toward `dir` (1 right, -1 left) as it grows and fades. */
+export function dust(pt: Point, o: { dir: 1 | -1; count?: number }) {
+  const n = scaled(o.count ?? 1);
+  const x = pt.x + o.dir * pt.size * 0.15;
+  const y = pt.y - pt.size * 0.06;
+  for (let i = 0; i < n; i++) {
+    const p = takeTweened('cloud', pick(PALETTES.dust), pt.size * rand(0.18, 0.26));
+    if (!p) return;
+    gsap.set(p.el, { x, y, scale: 0.3, rotation: rand(-20, 20) });
+    animate(p, { delay: i * 0.05 })
+      .to(p.el, { x: x + o.dir * pt.size * rand(0.25, 0.55), y: y - pt.size * rand(0.04, 0.16), scale: rand(0.85, 1.15), duration: rand(0.45, 0.6), ease: 'power2.out' }, 0)
+      .to(p.el, { opacity: 0, duration: 0.3, ease: 'power1.in' }, 0.2);
+  }
+}
+
+/** A cartoon cloud of dust left hanging where something dashed off toward `dir`: it billows, drifts back and fades. */
+export function poof(pt: Point, o: { dir: 1 | -1; count: number }) {
+  const n = scaled(o.count);
+  for (let i = 0; i < n; i++) {
+    const p = takeTweened('cloud', pick(PALETTES.dust), pt.size * rand(0.32, 0.46));
+    if (!p) return;
+    const angle = rand(-170, -10) * DEG;
+    const r = pt.size * rand(0.12, 0.34);
+    const x = pt.x + Math.cos(angle) * r;
+    const y = pt.y - pt.size * 0.12 + Math.sin(angle) * r * 0.6;
+    gsap.set(p.el, { x: pt.x, y: pt.y - pt.size * 0.1, scale: 0.2, rotation: rand(-25, 25) });
+    animate(p, { delay: i * 0.025 })
+      .to(p.el, { x, y, scale: rand(0.9, 1.25), duration: 0.3, ease: 'back.out(1.8)' }, 0)
+      .to(p.el, { x: x - o.dir * pt.size * rand(0.05, 0.2), y: y - pt.size * 0.12, scale: '+=0.2', duration: 0.8, ease: 'sine.out' }, 0.3)
+      .to(p.el, { opacity: 0, duration: 0.45, ease: 'power1.in' }, 0.6);
+  }
+}
+
 /** Speed lines streaking past a character, the way a cartoon shows something fast. */
 export function speedLines(pt: Point, o: { color: string; count: number; dir?: 1 | -1 }) {
   const dir = o.dir ?? 1;

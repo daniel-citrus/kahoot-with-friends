@@ -6,6 +6,7 @@ import { PauseIcon, PlayIcon } from '../shared/PauseIcon.jsx';
 import { BUTTON, QUIET_BUTTON } from '../shared/palette.js';
 import { createHostCues, dispatch, toggleAnimations } from '../anim/index.ts';
 import { Lobby } from './Lobby.jsx';
+import { Opening } from './Opening.jsx';
 import { Round } from './Round.jsx';
 import { Leaderboard, Podium } from './Results.jsx';
 import { MotionButton } from './MotionButton.jsx';
@@ -14,7 +15,7 @@ import { cueChange, initSounds, toggleSound } from './sounds.js';
 import { changeInPlace, changeSlide, slideOf, transitionsOn } from './transitions.js';
 
 const ROUND_PHASES = ['intro', 'question', 'reveal'];
-const PAUSABLE = ['intro', 'question', 'reveal', 'leaderboard'];
+const PAUSABLE = ['opening', 'intro', 'question', 'reveal', 'leaderboard'];
 const SLIDE_LEAD = 0.7; // seconds a slide transition takes, which characters on the new slide wait out
 const cueAnimations = createHostCues();
 
@@ -172,6 +173,7 @@ export function HostApp() {
         </header>
 
         {phase === 'lobby' && <Lobby state={state} setup={setup} />}
+        {phase === 'opening' && <Opening state={state} title={title} />}
         {ROUND_PHASES.includes(phase) && <Round state={state} />}
         {phase === 'leaderboard' && <Leaderboard state={state} />}
         {phase === 'podium' && <Podium state={state} />}
@@ -205,7 +207,7 @@ export function HostApp() {
                 {paused ? 'Resume' : 'Pause'}
               </button>
             )}
-            {phase !== 'intro' && !confirmEnd && (
+            {phase !== 'opening' && phase !== 'intro' && !confirmEnd && (
               <button
                 type="button"
                 disabled={!canAdvance}

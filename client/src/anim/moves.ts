@@ -105,6 +105,8 @@ export interface JumpOptions {
   prep?: number;
   /** How hard the landing squashes. */
   impact?: number;
+  /** Seconds from take-off to touchdown, however floaty the character (a jump timed to something). */
+  air?: number;
   /** Runs at touchdown (for dust and impact lines). */
   onLand?: () => void;
   at?: number;
@@ -117,9 +119,12 @@ export function jump(c: Ctx, o: JumpOptions = {}) {
   const h = (o.height ?? 40) * c.amp * p.energy;
   const sq = p.squish;
   const prep = (o.prep ?? 1) > 0 ? dur(c, 0.12) : 0;
-  const air = dur(c, 0.16 + h / 300) * (1 + p.float * 0.8);
+  const rise = dur(c, 0.16 + h / 300) * (1 + p.float * 0.8);
   const hang = (o.hang ?? 0) * (1 + p.float);
-  const fall = air * (0.78 + p.float * 0.6);
+  const drop = rise * (0.78 + p.float * 0.6);
+  const fit = o.air ? Math.max(0.1, o.air - hang) / (rise + drop) : 1;
+  const air = rise * fit;
+  const fall = drop * fit;
   const up = t + prep;
   const top = up + air;
   const down = top + hang;
@@ -152,6 +157,35 @@ export function hops(c: Ctx, heights: number[], at?: number) {
     t = jump(c, { height, at: t, prep: i === 0 ? 1 : 0.5 });
   });
   return mark(c, t);
+}
+
+/**
+ * Running flat out to the right for `length` seconds, on the spot (moving across the screen is up to
+ * the caller): leaning in, bounding from stride to stride with a squash on each footfall, and rocking
+ * from foot to foot (waddlers more). Floaty characters take a few long, drifting bounds, quick ones
+ * many short ones. `onStep` runs at each footfall, for dust.
+ */
+export function gallop(c: Ctx, { length, lean = 12, onStep, at }: { length: number; lean?: number; onStep?: () => void; at?: number }) {
+  const t = from(c, at);
+  const { p, rig } = c;
+  const n = Math.max(2, Math.round(length / (dur(c, 0.19) * (1 + p.float * 0.8))));
+  const b = length / n;
+  const h = 15 * c.amp * p.energy * (1 + p.float * 0.6) * (0.8 + p.spring * 0.4);
+  const k = Math.min(MAX_SQUASH, 0.13 * p.squish);
+  const rock = p.idle === 'waddle' ? 8 : 3;
+  const floaty = p.float > 0.5;
+  for (let i = 0; i < n; i++) {
+    const ti = t + i * b;
+    c.tl
+      .to(rig.squash, { scaleY: 1 - k, scaleX: 1 + k * 0.7, duration: b * 0.15, ease: 'power2.out' }, ti)
+      .to(rig.squash, { scaleY: 1 + k * 0.5, scaleX: 1 - k * 0.3, duration: b * 0.3, ease: 'power2.out' }, ti + b * 0.15)
+      .to(rig.squash, { scaleY: 1, scaleX: 1, duration: b * 0.3, ease: 'sine.inOut' }, ti + b * 0.45)
+      .to(rig.move, { yPercent: -h, duration: b * 0.45, ease: floaty ? 'sine.out' : 'power2.out' }, ti + b * 0.15)
+      .to(rig.move, { yPercent: 0, duration: b * 0.4, ease: floaty ? 'sine.in' : 'power2.in' }, ti + b * 0.6)
+      .to(rig.turn, { rotation: (lean + (i % 2 ? -rock : rock)) * c.zest, duration: b, ease: 'sine.inOut' }, ti);
+    if (onStep) c.tl.call(onStep, undefined, ti);
+  }
+  return mark(c, t + length);
 }
 
 /** A pirouette on the spot: the cut-out turns around its vertical axis, rising onto its toes. */

@@ -26,6 +26,7 @@ const LAYOUTS: { id: Layout; label: string; placement: Placement }[] = [
 
 const GROUPS: { title: string; reactions: ReactionName[] }[] = [
   { title: 'Lobby and taps', reactions: ['join', 'select', 'hover', 'gameStart', 'newQuestion', 'answerPick', 'answerSubmit'] },
+  { title: 'Opening', reactions: ['rideIn', 'rideOff'] },
   { title: 'Answers', reactions: ['correct', 'incorrect', 'voted', 'timeUp', 'fastest', 'streak2', 'streak3', 'streak5', 'streakLost'] },
   { title: 'Scoreboard', reactions: ['roundEnd', 'rankUp', 'rankDown', 'overtake', 'firstPlace'] },
   { title: 'Finale', reactions: ['podiumEnter', 'place3', 'place2', 'place1', 'finale'] },

@@ -91,6 +91,10 @@ export function cueChange(prev, next) {
   }
   if (next.phase === prev.phase && next.question?.index === prev.question?.index) return;
   switch (next.phase) {
+    case 'opening':
+      // A drum roll while the sign drops and everyone rides in, ending as "Let's ride!" stamps on (Opening.jsx)
+      play('drumroll', 0.3);
+      return play('go', 3);
     case 'intro':
       return play('question');
     case 'question':

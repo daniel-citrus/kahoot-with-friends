@@ -16,6 +16,8 @@ export const REACTION_PRIORITY: Record<ReactionName, number> = {
   select: PRIORITY.interaction,
   join: PRIORITY.interaction,
   gameStart: PRIORITY.interaction,
+  rideIn: PRIORITY.interaction,
+  rideOff: PRIORITY.interaction,
   newQuestion: PRIORITY.interaction,
   answerPick: PRIORITY.interaction,
   answerSubmit: PRIORITY.interaction,

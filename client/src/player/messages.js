@@ -1,5 +1,5 @@
 import { joinWords } from '@lib/questions.js';
-import { LETTERS, fmt, ordinal } from '../shared/format.js';
+import { LETTERS, fmt, ordinal, plural } from '../shared/format.js';
 
 // What the phone says between answers. Returns null when the phone should show the answer controls.
 // `badge` is text pinned to the character (a letter, a question number); `mark` is a drawn right or
@@ -86,6 +86,8 @@ export function messageFor(state) {
 function phaseMessage(state) {
   const { phase, me, question: q } = state;
   switch (phase) {
+    case 'opening':
+      return { title: 'Here we go!', body: `${plural(state.quiz.count, 'question')} coming up. Eyes on the big screen!`, mood: 'lively' };
     case 'intro':
       return { badge: String(q.index + 1), title: 'Get ready', body: INTRO_HINTS[q.type] };
     case 'question':

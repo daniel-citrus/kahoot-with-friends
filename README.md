@@ -13,7 +13,7 @@ npm start
 2. Players scan the QR code, type a name and tap a character. Anyone who can't scan can type the address instead: click **Join address** on the QR code to show it. Phones must be on the same Wi-Fi as the host computer.
 3. Pick a question bank and press **Start quiz**.
 
-Once the quiz starts it runs by itself: each question counts down, the answer shows for a few seconds, then the scoreboard, then the next question. A bar under each question's countdown fills up before the answers open. Press the button in the corner (or Space, Enter or the right arrow key) to skip ahead.
+Once the quiz starts it runs by itself: a title screen opens it, then each question counts down, the answer shows for a few seconds, then the scoreboard, then the next question. A bar under each question's countdown fills up before the answers open. Press the button in the corner (or Space, Enter or the right arrow key) to skip ahead.
 
 **Pause** with the button beside it or the P key, and press it again to resume. The clock stops but the big screen stays as it is. While a question is open, phones show a paused screen and nobody can answer until you resume. At other times phones keep showing each player's result or place, with the countdown marked paused. Paused time doesn't count against anyone's speed.
 
@@ -21,7 +21,7 @@ Once the quiz starts it runs by itself: each question counts down, the answer sh
 
 **Characters:** each player is one of 16 characters, shown beside their name everywhere: the lobby, the player list during questions, the scoreboard, the podium and their own phone. Each character belongs to one player, so ones already picked are greyed out on the phone with that player's name. Players can switch characters until the quiz starts. With more than 16 players, characters get shared.
 
-**Characters come alive:** they drop into the lobby as players join, say howdy in a speech bubble and hop about while they wait, crouch and leap when the quiz starts, fidget once their player has locked in an answer and sweat as the clock runs out. Right answers get a celebration in each character's own style (the raincoat frog lands with a boing, the jellyfish drifts back down, the chick can't sit still), with lightning for the fastest answer and bigger parties for streaks of 2, 3 and 5. A miss gets a small sigh, never anything mean. The leader wears a crown on the scoreboard, and the podium ends with the winner crowned in confetti and fireworks while everyone dances. Phones show the same reactions for their player's own character.
+**Characters come alive:** they drop into the lobby as players join, say howdy in a speech bubble and hop about while they wait, gallop onto the title screen when the quiz starts, skid to a stop, leap and dash off in a cloud of dust, fidget once their player has locked in an answer and sweat as the clock runs out. Right answers get a celebration in each character's own style (the raincoat frog lands with a boing, the jellyfish drifts back down, the chick can't sit still), with lightning for the fastest answer and bigger parties for streaks of 2, 3 and 5. A miss gets a small sigh, never anything mean. The leader wears a crown on the scoreboard, and the podium ends with the winner crowned in confetti and fireworks while everyone dances. Phones show the same reactions for their player's own character.
 
 The sparkle button at the top right, or the A key, turns the animations off and on, and the host screen remembers your choice. Phones have the same switch on their waiting screen. A computer or phone set to reduce motion gets gentle pulses and glows instead of jumping, spinning and confetti.
 
@@ -101,6 +101,8 @@ Set either to 0 to wait for the host instead. Each question's own time limit is 
 If a question has a mistake, the server skips it and prints why in its terminal.
 
 ## How a round works
+
+The quiz opens with its title on a sign that drops in on ropes and swings to rest while everyone's character gallops in underneath, each in its own style, and skids to a stop in a spray of dust. They leap as "Let's ride!" stamps on, wind up and dash off to the first question, leaving clouds of dust behind and the sign swinging in their wake. Phones say how many questions are coming.
 
 1. The question appears alone on the big screen for a few seconds, with its type on a tab above it.
 2. Answers open. Players answer on their phone. The player panel beside the question lights up each person as they lock in, without showing what they picked.

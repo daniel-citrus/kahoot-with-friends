@@ -14,6 +14,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const DEV = process.argv.includes('--dev'); // npm run dev: serve the client through Vite with live reload
 const DIST = path.join(ROOT, 'dist');
 const BOOT_ID = randomUUID(); // pages reload when this changes, so nobody keeps running an old version
+const OPENING_MS = 5500; // the title screen before the first question
 const INTRO_MS = 3000; // question is shown alone before answers open
 const MAX_NAME_LENGTH = 16;
 const LEADERBOARD_SIZE = 5;
@@ -55,7 +56,7 @@ function loadQuizzes() {
 // ---------- Game state ----------
 
 const game = {
-  phase: 'lobby', // lobby → intro → question → reveal → leaderboard → intro … → podium
+  phase: 'lobby', // lobby → opening → intro → question → reveal → leaderboard → intro … → podium
   title: '',
   revealMs: 0,
   leaderboardMs: 0,
@@ -89,7 +90,7 @@ applyConfig(loadConfig());
 refreshQuizzes();
 
 const IN_ROUND = ['intro', 'question', 'reveal', 'leaderboard']; // a question is on screen
-const PAUSABLE = IN_ROUND;
+const PAUSABLE = ['opening', ...IN_ROUND];
 
 const isLastQuestion = () => game.quiz && game.qIndex === game.quiz.questions.length - 1;
 const ranked = () =>
@@ -177,7 +178,7 @@ function startQuiz(quizId) {
   game.quiz = quiz;
   game.qIndex = -1;
   resetScores();
-  nextQuestion();
+  enterPhase('opening', OPENING_MS);
 }
 
 function nextQuestion() {
@@ -273,6 +274,7 @@ function backToLobby() {
 function advance(from) {
   if (from !== game.phase) return; // ignore double presses that arrive after the phase already moved on
   switch (game.phase) {
+    case 'opening': nextQuestion(); break;
     case 'intro': openAnswers(); break;
     case 'question': reveal(); break;
     case 'reveal': isLastQuestion() ? showPodium() : enterPhase('leaderboard', game.leaderboardMs); break;
@@ -304,10 +306,11 @@ function questionView(q, { withCorrect }) {
 
 const metaView = () => ({ title: game.title, bootId: BOOT_ID });
 
-// What both screens get: the phase and its timer.
+// What both screens get: the phase, its timer, and the quiz being played (for the opening).
 function commonView() {
   return {
     phase: game.phase,
+    quiz: game.quiz ? { title: game.quiz.title, count: game.quiz.questions.length } : null,
     remainingMs: remainingMs(),
     durationMs: game.phaseMs,
     timed: game.phaseEndsAt > 0, // false when the phase waits for the host

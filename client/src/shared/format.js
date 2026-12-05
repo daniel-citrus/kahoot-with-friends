@@ -12,6 +12,7 @@ export function ordinal(n) {
 // The next thing that happens, for countdowns: "Scoreboard in 5".
 export function nextStep(state) {
   switch (state.phase) {
+    case 'opening': return 'First question in';
     case 'intro': return 'Answers open in';
     case 'question': return 'Time left';
     case 'reveal': return state.isLast ? 'Final results in' : 'Scoreboard in';

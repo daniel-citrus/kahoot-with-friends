@@ -80,11 +80,25 @@ export function standingReaction(rank: number, prevRank: number, score: number, 
   return 'roundEnd';
 }
 
+/** When everyone crouches to leap on the opening, so they spring up as "Let's ride!" stamps on half a second later (AT.go in host/Opening.jsx). */
+const OPENING_LEAP = 2.5;
+
 /** How long the scoreboard's race runs (RACE_MS in Results.jsx). */
 const RACE_SECONDS = 1.1;
 
 /** Spreads `count` start times over at most `span` seconds, `step` apart where there's room. */
 const stagger = (i: number, count: number, step: number, span: number) => i * Math.min(step, span / Math.max(1, count - 1));
+
+/**
+ * When each of the opening's riders (host/Opening.jsx) sets off to ride in, and when it leaps and rides
+ * off, in seconds. Rider 0 is on the left. The rightmost goes first both times, so nobody runs
+ * through anyone. Riding in takes 1.2 s, so even the last rider has stopped before its leap
+ * (rideIn and rideOff in reactions.ts).
+ */
+export function openingSchedule(i: number, n: number) {
+  const order = n - 1 - i;
+  return { setOff: 0.55 + stagger(order, n, 0.09, 0.5), leap: OPENING_LEAP + stagger(order, n, 0.03, 0.25) };
+}
 
 type Screen = { phase: string; question: { index: number } | null };
 
@@ -153,6 +167,19 @@ export function createHostCues() {
     const key = (what: string, id: string) => `${what}:${game}:${q}:${id}`;
 
     switch (next.phase) {
+      case 'opening': {
+        // Timed to the opening's own animations, which start with the slide, so no lead here
+        const here = next.players.filter((p) => p.connected);
+        const crowd = here.length;
+        here.forEach((p, i) => {
+          const { setOff, leap } = openingSchedule(i, crowd);
+          events.push(
+            { key: key('rideIn', p.id), actor: p.id, at: 'opening', reaction: 'rideIn', delay: setOff, exact: true, crowd },
+            { key: key('rideOff', p.id), actor: p.id, at: 'opening', reaction: 'rideOff', delay: leap, exact: true, crowd },
+          );
+        });
+        break;
+      }
       case 'intro': {
         const reaction: ReactionName = starting ? 'gameStart' : 'newQuestion';
         const here = next.players.filter((p) => p.connected);
@@ -250,6 +277,9 @@ export function createPlayerCues() {
     const key = (what: string) => `${what}:${game}:${q}:${me.id}`;
 
     switch (next.phase) {
+      case 'opening':
+        // Leaping with their character on the big screen
+        return [{ key: key('opening'), actor: me.id, at, reaction: 'gameStart', delay: OPENING_LEAP }];
       case 'intro':
         return [{ key: key('intro'), actor: me.id, at, reaction: starting ? 'gameStart' : 'newQuestion', delay: 0.15 }];
       case 'reveal': {

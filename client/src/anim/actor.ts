@@ -22,7 +22,7 @@ const ARCS: Partial<Record<Placement, readonly [number, number]>> = { rail: [-11
 const ON_DARK = new Set<Placement>(['rail']);
 // These put the character in their own starting spot (offscreen, or off to one side), so they start
 // from rest straight away instead of easing back to it first.
-const FROM_REST = new Set<ReactionName>(['join', 'podiumEnter', 'newQuestion']);
+const FROM_REST = new Set<ReactionName>(['join', 'podiumEnter', 'newQuestion', 'rideIn']);
 // A reaction cut short this soon after starting, by its character being swapped for a new one (a
 // remount), is handed to the replacement (director.ts).
 const HAND_OVER_MS = 500;
@@ -184,6 +184,13 @@ export class Actor {
     this.startIdle();
   }
 
+  /** Freezes the character mid-move, or lets it carry on: a paused game holds the opening where it is. */
+  hold(on: boolean) {
+    this.current?.tl.paused(on);
+    this.idle?.paused(on);
+    this.flourishCall?.paused(on);
+  }
+
   /** The intensity setting changed: rebuild the idle loop at the new size. */
   restartIdle() {
     if (!this.current) this.startIdle();
@@ -337,8 +344,9 @@ export class Actor {
   }
 
   private resetRig() {
-    const { move, turn, squash, aura, idle } = this.rig;
-    gsap.killTweensOf([move, turn, squash, aura]);
+    const { root, move, turn, squash, aura, idle } = this.rig;
+    gsap.killTweensOf([root, move, turn, squash, aura]);
+    gsap.set(root, { clearProps: 'transform' }); // back in its place, if it rode off somewhere
     gsap.set(move, { xPercent: 0, yPercent: 0, opacity: 1 });
     gsap.set(turn, { rotation: 0, rotationY: 0, scaleX: 1, transformOrigin: this.origin });
     gsap.set(squash, { scaleX: 1, scaleY: 1 });

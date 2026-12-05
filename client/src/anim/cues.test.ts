@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHostCues, createPlayerCues, hostTimeLow, PODIUM_ARRIVALS, type HostPlayer, type HostState, type PlayerState } from './cues.ts';
+import { createHostCues, createPlayerCues, hostTimeLow, openingSchedule, PODIUM_ARRIVALS, type HostPlayer, type HostState, type PlayerState } from './cues.ts';
 
 // Run with: npm test
 
@@ -160,6 +160,33 @@ test('keys from one game never block the next', () => {
   const second = cue(lobby, intro);
   assert.equal(first[0].reaction, 'gameStart');
   assert.notEqual(first[0].key, second[0].key);
+});
+
+test('the opening: everyone there rides in and leaps off, the rightmost first, then the first question is just a new question', () => {
+  const cue = createHostCues();
+  const players = [player('a'), player('b'), player('c', { connected: false })];
+  const opening = cue(host('lobby', players), host('opening', players));
+  const at = (reaction: string, actor: string) => opening.find((e) => e.reaction === reaction && e.actor === actor)?.delay;
+  assert.deepEqual(
+    opening.map((e) => `${e.actor} ${e.reaction}`).sort(),
+    ['a rideIn', 'a rideOff', 'b rideIn', 'b rideOff'],
+  );
+  assert.ok(opening.every((e) => e.at === 'opening' && e.exact), 'timed exactly to the screen');
+  assert.ok(at('rideIn', 'b')! < at('rideIn', 'a')! && at('rideOff', 'b')! < at('rideOff', 'a')!);
+  assert.deepEqual(reactions(cue(host('opening', players), host('intro', players))), { a: 'newQuestion', b: 'newQuestion' });
+
+  const phoneCue = createPlayerCues();
+  assert.equal(phoneCue(phone('lobby'), phone('opening'))[0].reaction, 'gameStart');
+  assert.equal(phoneCue(phone('opening'), phone('intro'))[0].reaction, 'newQuestion');
+});
+
+test('the opening: every rider has stopped (1.2 s after setting off) before its leap, however many', () => {
+  for (const n of [1, 2, 8, 16, 40]) {
+    for (let i = 0; i < n; i++) {
+      const { setOff, leap } = openingSchedule(i, n);
+      assert.ok(setOff + 1.2 + 0.25 < leap, `rider ${i} of ${n}`);
+    }
+  }
 });
 
 test('a client that misses the lobby still sees a new game (no keys shared with the last one)', () => {

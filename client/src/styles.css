@@ -55,6 +55,13 @@
   --animate-puff: puff 0.45s ease-out infinite;
   /* Overshoots past its resting size, so it slams down like a rubber stamp */
   --animate-stamp: stamp 0.45s cubic-bezier(0.3, 1.45, 0.55, 1) both;
+  /* The opening (host/Opening.jsx): the title sign falls in, bounces and swings to rest, then sways
+     in the gust as the riders dash off under it */
+  --animate-sign-drop: sign-drop 0.6s both;
+  --animate-swing: swing 1.8s ease-in-out both;
+  --animate-gust: gust 1.5s ease-in-out both;
+  /* Out of sight for as long as it runs (set its duration), for something that turns up later */
+  --animate-offstage: offstage 1s;
 
   @keyframes chip-in {
     from {
@@ -167,6 +174,53 @@
       animation-timing-function: ease-in;
     }
   }
+  @keyframes sign-drop {
+    from {
+      transform: translateY(-120vh);
+      animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.45); /* falling */
+    }
+    70% {
+      transform: translateY(1.5%);
+      animation-timing-function: ease-out;
+    }
+    86% {
+      transform: translateY(-1%);
+    }
+  }
+  @keyframes swing {
+    15% {
+      transform: rotate(3deg);
+    }
+    38% {
+      transform: rotate(-2deg);
+    }
+    60% {
+      transform: rotate(1.1deg);
+    }
+    80% {
+      transform: rotate(-0.4deg);
+    }
+  }
+  @keyframes gust {
+    18% {
+      transform: rotate(3.5deg);
+    }
+    42% {
+      transform: rotate(-2deg);
+    }
+    66% {
+      transform: rotate(1deg);
+    }
+    85% {
+      transform: rotate(-0.4deg);
+    }
+  }
+  @keyframes offstage {
+    from,
+    to {
+      visibility: hidden;
+    }
+  }
   @keyframes stamp {
     from {
       transform: scale(2.3) rotate(-12deg);
@@ -204,6 +258,16 @@
   text-shadow:
     0.04em 0.05em 0 var(--color-paper),
     0.08em 0.1em 0 var(--color-ink);
+}
+
+/* A twisted rope, for the opening's hanging sign */
+@utility rope {
+  border-inline: 2px solid var(--color-ink);
+  background: repeating-linear-gradient(
+    -55deg,
+    var(--color-parchment) 0 0.3em,
+    color-mix(in srgb, var(--color-ink) 35%, var(--color-parchment)) 0.3em 0.5em
+  );
 }
 
 /* Countdown ring; set --p (0-1) from script and --ring for the urgent color, which eases in */

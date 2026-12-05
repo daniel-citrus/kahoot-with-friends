@@ -134,7 +134,7 @@ export function Rail({ state }) {
           above, so the top row's characters can hop without being clipped */}
       <div className="-mt-[0.6em] min-h-0 flex-1 [container-type:size]">
         <ol className="grid h-full content-start overflow-hidden pt-[0.6em]" style={{ fontSize: rowText(size, players.length), gap: ROW_FIT[size].gap }}>
-          {players.map((p) => {
+          {players.map((p, i) => {
             const status = statusOf(p, phase);
             const label = {
               answered: isPoll && phase === 'reveal' ? 'Voted' : 'Answered',
@@ -156,7 +156,8 @@ export function Rail({ state }) {
                     <span
                       role="img"
                       aria-label={label}
-                      className={`absolute -right-[0.35em] -bottom-[0.15em] grid aspect-square w-[1.6em] place-items-center rounded-full border-2 leading-none ${MARK_SIZE[size]} ${MARK_LOOK[status]}`}
+                      style={{ animationDelay: `${Math.min(i * 25, 300)}ms` }}
+                      className={`absolute -right-[0.35em] -bottom-[0.15em] grid aspect-square w-[1.6em] animate-badge-in place-items-center rounded-full border-2 leading-none ${MARK_SIZE[size]} ${MARK_LOOK[status]}`}
                     >
                       {status === 'right' ? <CheckIcon className="w-[78%]" /> : <CrossIcon className="w-[72%]" />}
                     </span>

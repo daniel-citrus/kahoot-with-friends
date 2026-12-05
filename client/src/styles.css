@@ -45,6 +45,12 @@
      how far with --roll */
   --animate-tumble: tumble 15s linear 1.5s infinite both;
   --animate-hop: hop 0.7s ease-in-out infinite;
+  /* Small pieces of polish: the timer arriving, labels easing in when they change, small badges
+     (right and wrong marks, a picked character's check) popping on, and a turned-down entry shaking */
+  --animate-pop-in: pop-in 0.4s var(--ease-pop) both;
+  --animate-swap-in: swap-in 0.3s ease-out both;
+  --animate-badge-in: badge-in 0.2s var(--ease-pop) both;
+  --animate-shake: shake 0.3s ease-in-out;
   /* Dust kicked up behind a galloping runner on the scoreboard */
   --animate-puff: puff 0.45s ease-out infinite;
   /* Overshoots past its resting size, so it slams down like a rubber stamp */
@@ -108,6 +114,38 @@
       transform: translateX(var(--roll));
     }
   }
+  @keyframes pop-in {
+    from {
+      transform: scale(0.85);
+      opacity: 0;
+    }
+  }
+  @keyframes badge-in {
+    from {
+      transform: scale(0.5);
+      opacity: 0;
+    }
+  }
+  @keyframes shake {
+    20% {
+      transform: translateX(-6px);
+    }
+    40% {
+      transform: translateX(6px);
+    }
+    60% {
+      transform: translateX(-4px);
+    }
+    80% {
+      transform: translateX(4px);
+    }
+  }
+  @keyframes swap-in {
+    from {
+      transform: translateY(0.35em);
+      opacity: 0;
+    }
+  }
   @keyframes puff {
     from {
       transform: scale(0.4);
@@ -168,16 +206,22 @@
     0.08em 0.1em 0 var(--color-ink);
 }
 
-/* Countdown ring; set --p (0-1) from script and --ring for the urgent color */
+/* Countdown ring; set --p (0-1) from script and --ring for the urgent color, which eases in */
+@property --ring {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffc93c; /* --color-star */
+}
 @utility timer-ring {
-  background: conic-gradient(var(--ring, var(--color-star)) calc(var(--p, 1) * 1turn), var(--color-track) 0);
+  background: conic-gradient(var(--ring) calc(var(--p, 1) * 1turn), var(--color-track) 0);
+  transition: --ring 0.3s ease-out;
 }
 
 /* Slide transitions on the big screen. host/transitions.js picks one for each new slide and
    names it on <html data-transition>. The browser shows the old slide as a picture and the new
    one live, and these rules move them. */
 ::view-transition {
-  @apply gingham; /* the tablecloth, seen while neither slide covers the screen (mid-flip) */
+  @apply gingham; /* the tablecloth, seen around the old slide as it sinks back */
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -212,21 +256,27 @@ html[data-transition='push']::view-transition-new(root) {
   animation: push-in 0.65s cubic-bezier(0.65, 0, 0.35, 1);
   box-shadow: -0.8vh 0 0 var(--color-ink);
 }
-/* Drop: the new slide falls in from above and bounces once */
-html[data-transition='drop']::view-transition-new(root) {
-  animation: drop 0.75s;
-  box-shadow: 0 0.8vh 0 var(--color-ink);
-}
-/* Flip: the slide turns over like a sign on a post */
-html[data-transition='flip']::view-transition-old(root) {
-  animation: flip-out 0.35s ease-in both;
-}
-html[data-transition='flip']::view-transition-new(root) {
-  animation: flip-in 0.45s 0.35s var(--ease-pop) both;
-}
 /* Sweep: a slanted edge wipes the new slide in from the left */
 html[data-transition='sweep']::view-transition-new(root) {
   animation: sweep 0.65s cubic-bezier(0.65, 0, 0.35, 1);
+}
+/* Under a wipe, the old slide sinks back a touch, so the new one reads as coming in over it */
+html:is([data-transition='iris'], [data-transition='doors'], [data-transition='sweep'])::view-transition-old(root) {
+  animation: recede 0.7s ease-in both;
+}
+
+/* Morph, within a question (the answers opening, or closing on the reveal): the new screen fades
+   in over the old one, so whatever stays put doesn't flicker, while the question card glides from
+   the middle up to its place above the answers */
+html[data-transition='morph'] .question-sign {
+  view-transition-name: sign;
+}
+html[data-transition='morph']::view-transition-new(root) {
+  animation: fade-in 0.35s ease-out both;
+}
+html[data-transition='morph']::view-transition-group(sign) {
+  animation-duration: 0.55s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes iris {
@@ -255,37 +305,15 @@ html[data-transition='sweep']::view-transition-new(root) {
     transform: translateX(100%);
   }
 }
-@keyframes drop {
-  from {
-    transform: translateY(-100%);
-    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5); /* picks up speed as it falls */
-  }
-  60% {
-    transform: translateY(0);
-    animation-timing-function: ease-out;
-  }
-  78% {
-    transform: translateY(-2.5%);
-    animation-timing-function: ease-in;
-  }
+@keyframes recede {
   to {
-    transform: translateY(0);
+    transform: scale(0.97);
+    opacity: 0.75;
   }
 }
-@keyframes flip-out {
+@keyframes fade-in {
   from {
-    transform: perspective(120vw) rotateY(0);
-  }
-  to {
-    transform: perspective(120vw) rotateY(90deg);
-  }
-}
-@keyframes flip-in {
-  from {
-    transform: perspective(120vw) rotateY(-90deg);
-  }
-  to {
-    transform: perspective(120vw) rotateY(0);
+    opacity: 0;
   }
 }
 @keyframes sweep {

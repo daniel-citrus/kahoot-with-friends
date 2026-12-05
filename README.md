@@ -13,7 +13,7 @@ npm start
 2. Players scan the QR code, type a name and tap a character. Anyone who can't scan can type the address instead: click **Join address** on the QR code to show it. Phones must be on the same Wi-Fi as the host computer.
 3. Pick a question bank and press **Start quiz**.
 
-Once the quiz starts it runs by itself: each question counts down, the answer shows for a few seconds, then the scoreboard, then the next question. A bar under each of those screens fills up as its time runs out. Press the button in the corner (or Space, Enter or the right arrow key) to skip ahead.
+Once the quiz starts it runs by itself: each question counts down, the answer shows for a few seconds, then the scoreboard, then the next question. A bar under each question's countdown fills up before the answers open. Press the button in the corner (or Space, Enter or the right arrow key) to skip ahead.
 
 **Pause** with the button beside it or the P key, and press it again to resume. The clock stops but the big screen stays as it is. While a question is open, phones show a paused screen and nobody can answer until you resume. At other times phones keep showing each player's result or place, with the countdown marked paused. Paused time doesn't count against anyone's speed.
 
@@ -104,10 +104,10 @@ If a question has a mistake, the server skips it and prints why in its terminal.
 
 1. The question appears alone on the big screen for a few seconds, with its type on a tab above it.
 2. Answers open. Players answer on their phone. The player panel beside the question lights up each person as they lock in, without showing what they picked.
-3. The round ends when the timer runs out or everyone has answered. The big screen shows the right answer, a chart of how many players picked each answer (lettered to match the answers), and who got it right. In the player list, each right answer's points pop up and add onto that player's score as the list re-sorts. Typed answers, number guesses and put-in-order questions have no options to count, so their chart shows how many got it right, got it wrong or didn't answer. Each phone shows that player's result and place.
+3. The round ends when the timer runs out or everyone has answered. The big screen shows the right answer, a chart of how many players picked each answer (lettered to match the answers), and who got it right. In the player list, each right answer's points pop up and add onto that player's score as the list re-sorts. Typed answers, number guesses and put-in-order questions have no options to count, so their chart shows how many got it right, got it wrong or didn't answer. A moment later a callout lands on the question's corner: who was fastest, anyone on a streak of three or more, or a poll's winner. Each phone shows that player's result and place.
 4. The scoreboard is a race between the top five, under a headline about the round ("Cy takes the lead!", "Neck and neck at the front!"). Each player's character stands at the end of a trail as long as their score, and everyone who scored gallops forward by what they earned while the scores count up and the lanes re-sort. Then the next question starts. After the last question, the final podium shows the top three and waits for you to play again.
 
-Each new screen on the big screen comes in with a transition picked at random: an iris, saloon doors, a push, a drop, a flip or a sweep. The answer reveal happens in place. Transitions are off when the computer is set to reduce motion.
+Each new screen on the big screen comes in with a smooth transition picked at random: an iris, saloon doors, a push or a sweep. Within a question the screen changes in place: when the answers open, the question card glides up above them as they rise in, and the reveal fades over the timer. Transitions are off when the computer is set to reduce motion.
 
 When the answer shows, everyone who got it right celebrates first, then the rest react: the fastest right answer gets lightning, a streak of 2 a double jump, 3 a dance with a glow, 5 or more a supercharged leap with confetti, and losing a streak a quick deflate and bounce back.
 

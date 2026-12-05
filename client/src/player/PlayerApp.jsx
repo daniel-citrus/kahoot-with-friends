@@ -173,7 +173,10 @@ export function PlayerApp() {
       )}
 
       {paused && (
-        <div role="status" className="fixed inset-0 z-10 flex flex-col items-center justify-center gap-3.5 gingham px-4 text-center">
+        <div
+          role="status"
+          className="fixed inset-0 z-10 flex flex-col items-center justify-center gap-3.5 gingham px-4 text-center transition-opacity duration-200 starting:opacity-0"
+        >
           <PauseIcon className="w-14" />
           <h1 className="text-[clamp(2.2rem,11vw,3.4rem)] leading-none font-bold">Paused</h1>
           <p className="max-w-[30ch] text-xl leading-[1.35]">The host paused the game. Hang tight.</p>
@@ -181,7 +184,10 @@ export function PlayerApp() {
       )}
 
       {!online && (
-        <p role="status" className="fixed inset-x-0 bottom-0 z-20 border-t-3 border-ink bg-bow px-4 py-3 text-center font-semibold text-paper">
+        <p
+          role="status"
+          className="fixed inset-x-0 bottom-0 z-20 border-t-3 border-ink bg-bow px-4 py-3 text-center font-semibold text-paper transition-[translate] duration-[240ms] ease-[var(--ease-pop)] starting:translate-y-full"
+        >
           Reconnecting…
         </p>
       )}

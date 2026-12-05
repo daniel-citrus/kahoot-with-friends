@@ -13,6 +13,11 @@ export function JoinScreen({ title, join, taken, onJoin }) {
   const [picked, setPicked] = useState(null);
   const backToName = useRef(false); // focus the name box when it comes back
   const nameError = join.field === 'character' ? '' : join.error;
+  // Counts the server's turn-downs, so the message shakes again even when it says the same thing
+  const [turnedDown, setTurnedDown] = useState(0);
+  useEffect(() => {
+    if (join.error) setTurnedDown((n) => n + 1);
+  }, [join]);
 
   // The server turned the name down (someone has it), so ask again
   useEffect(() => {
@@ -32,14 +37,14 @@ export function JoinScreen({ title, join, taken, onJoin }) {
       setStep('name');
     };
     return (
-      <CharacterStep name={name} taken={taken} picking={join.busy ? picked : null} error={join.field === 'character' ? join.error : ''} onPick={pick} onBack={back} />
+      <CharacterStep name={name} taken={taken} picking={join.busy ? picked : null} error={join.field === 'character' ? join.error : ''} shake={turnedDown} onPick={pick} onBack={back} />
     );
   }
 
-  return <NameStep title={title} name={name} setName={setName} error={nameError} backToName={backToName} onNext={() => setStep('character')} />;
+  return <NameStep title={title} name={name} setName={setName} error={nameError} shake={turnedDown} backToName={backToName} onNext={() => setStep('character')} />;
 }
 
-function CharacterStep({ name, taken, picking, error, onPick, onBack }) {
+function CharacterStep({ name, taken, picking, error, shake, onPick, onBack }) {
   const heading = useRef();
   useEffect(() => heading.current.focus(), []); // so screen readers hear the new step
   return (
@@ -54,15 +59,16 @@ function CharacterStep({ name, taken, picking, error, onPick, onBack }) {
         <p className="mt-1.5 text-pretty min-[380px]:mt-2 min-[380px]:text-lg short:mt-0">Howdy, {name}! Tap who you want to be.</p>
       </div>
       <CharacterGrid taken={taken} picking={picking} onPick={onPick} />
-      <p role="alert" className="min-h-[1.4em] font-semibold text-bow-deep">
+      <p key={shake} role="alert" className={`min-h-[1.4em] font-semibold text-bow-deep ${error ? 'animate-shake' : ''}`}>
         {error}
       </p>
     </main>
   );
 }
 
-function NameStep({ title, name, setName, error, backToName, onNext }) {
+function NameStep({ title, name, setName, error, shake, backToName, onNext }) {
   const [blank, setBlank] = useState(false);
+  const [blankTries, setBlankTries] = useState(0); // so a second empty submit shakes too
   const input = useRef();
   useEffect(() => {
     if (!backToName.current) return;
@@ -76,7 +82,10 @@ function NameStep({ title, name, setName, error, backToName, onNext }) {
     e.preventDefault();
     const clean = name.trim();
     setBlank(!clean);
-    if (!clean) return input.current.focus();
+    if (!clean) {
+      setBlankTries((n) => n + 1);
+      return input.current.focus();
+    }
     setName(clean);
     onNext();
   };
@@ -111,7 +120,7 @@ function NameStep({ title, name, setName, error, backToName, onNext }) {
           <button type="submit" className={`${BUTTON} mt-2 px-4 py-[0.7em] text-[1.3rem]`}>
             Next: pick a character
           </button>
-          <p role="alert" className="min-h-[1.4em] font-semibold text-bow-deep">
+          <p key={`${shake}-${blankTries}`} role="alert" className={`min-h-[1.4em] font-semibold text-bow-deep ${blank || error ? 'animate-shake' : ''}`}>
             {blank ? 'Enter a name to join.' : error}
           </p>
         </form>

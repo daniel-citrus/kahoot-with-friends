@@ -11,7 +11,7 @@ import { Leaderboard, Podium } from './Results.jsx';
 import { MotionButton } from './MotionButton.jsx';
 import { SoundButton } from './SoundButton.jsx';
 import { cueChange, initSounds, toggleSound } from './sounds.js';
-import { changeSlide, slideOf, transitionsOn } from './transitions.js';
+import { changeInPlace, changeSlide, slideOf, transitionsOn } from './transitions.js';
 
 const ROUND_PHASES = ['intro', 'question', 'reveal'];
 const PAUSABLE = ['intro', 'question', 'reveal', 'leaderboard'];
@@ -36,6 +36,7 @@ export function HostApp() {
   const [state, setState] = useState(null);
   const latest = useRef(null); // the newest state from the server
   const slide = useRef(null); // the slide on screen
+  const shownPhase = useRef(null); // and the phase it shows
   const swapping = useRef(false); // a new slide is waiting for the browser to picture the old one
 
   useEffect(() => {
@@ -59,11 +60,15 @@ export function HostApp() {
       const show = () => {
         swapping.current = false;
         slide.current = slideOf(latest.current);
+        shownPhase.current = latest.current.phase;
         setState(latest.current);
       };
-      if (slide.current === null || slide.current === slideOf(next)) return show();
+      if (slide.current === null) return show();
+      const sameSlide = slide.current === slideOf(next);
+      if (sameSlide && shownPhase.current === next.phase) return show();
+      // A new slide gets a transition; a question moving on (answers opening or closing) glides in place
       swapping.current = true;
-      changeSlide(() => flushSync(show));
+      (sameSlide ? changeInPlace : changeSlide)(() => flushSync(show));
     };
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
@@ -149,7 +154,7 @@ export function HostApp() {
         <header className="flex min-h-[5vh] items-center justify-between gap-[2vw] [view-transition-name:header]">
           <Logo title={title} className="text-[clamp(1.4rem,2.4vw,2.6rem)]" />
           <div className="flex items-center gap-[1vw]">
-            <p className="text-[clamp(1rem,1.7vw,1.9rem)] font-semibold tabular-nums">
+            <p key={q?.index} className="animate-swap-in text-[clamp(1rem,1.7vw,1.9rem)] font-semibold tabular-nums">
               {q ? `Question ${q.index + 1} of ${q.total}` : ''}
             </p>
             {phase === 'lobby' && document.fullscreenEnabled && (
@@ -207,7 +212,10 @@ export function HostApp() {
                 onClick={() => advance.current()}
                 className={`${BUTTON} px-[1.5em] py-[0.6em]`}
               >
-                {nextLabel(state, connected)}
+                {/* The label eases in each time it changes */}
+                <span key={nextLabel(state, connected)} className="inline-block animate-swap-in">
+                  {nextLabel(state, connected)}
+                </span>
               </button>
             )}
           </div>
@@ -215,7 +223,10 @@ export function HostApp() {
       </div>
 
       {!online && (
-        <p role="status" className="fixed inset-x-0 bottom-0 z-40 border-t-3 border-ink bg-bow px-4 py-3 text-center font-semibold text-paper">
+        <p
+          role="status"
+          className="fixed inset-x-0 bottom-0 z-40 border-t-3 border-ink bg-bow px-4 py-3 text-center font-semibold text-paper transition-[translate] duration-[240ms] ease-[var(--ease-pop)] starting:translate-y-full"
+        >
           Lost connection to the game server. Reconnecting…
         </p>
       )}

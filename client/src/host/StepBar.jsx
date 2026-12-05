@@ -2,9 +2,8 @@ import { useRef } from 'react';
 import { useFrame } from '../shared/hooks.js';
 import { msLeft } from '../shared/socket.js';
 
-// Fills up as the current screen's time runs out, then the game moves on. Used on the intro, the
-// answer and the scoreboard; the question itself has the big ring. Hidden when the screen waits
-// for the host instead (0 seconds in setup).
+// Fills up as the countdown before a question's answers runs out. The question itself has the big
+// ring, and the answer and the scoreboard keep moving until the game does, so they go without.
 export function StepBar({ clock }) {
   const fill = useRef();
   useFrame(() => {

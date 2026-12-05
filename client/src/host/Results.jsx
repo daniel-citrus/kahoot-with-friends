@@ -3,7 +3,8 @@ import { fmt } from '../shared/format.js';
 import { prefersReducedMotion } from '../shared/hooks.js';
 import { RiseIcon } from '../shared/Marks.jsx';
 import { LiveCharacter } from '../anim/index.ts';
-import { StepBar } from './StepBar.jsx';
+import { headline } from './headline.js';
+import { PausedPill } from './PausedPill.jsx';
 import { transitionsOn } from './transitions.js';
 
 const TITLE = 'font-display text-[clamp(2rem,4.4vw,5.4rem)] leading-none';
@@ -39,19 +40,6 @@ const TRAIL = {
   bat: 'bg-melody',
   clover: 'bg-cactus',
 };
-
-// The story of the round, in place of a plain title
-function headline({ leaderboard: rows, question }) {
-  const [lead, second] = rows;
-  if (!lead || lead.score === 0) return 'Nobody’s on the board yet';
-  if (question.index === 0) return 'And they’re off!';
-  if (lead.prevRank !== 1) return `${lead.name} takes the lead!`;
-  if (second && lead.score - second.score <= Math.max(100, lead.score * 0.03)) return 'Neck and neck at the front!';
-  const climbs = rows.map((p) => ({ p, up: p.prevRank - p.rank })).filter((c) => c.up >= 2);
-  const best = climbs.sort((a, b) => b.up - a.up)[0];
-  if (best) return `${best.p.name} gallops up ${best.up} places!`;
-  return `${lead.name} is still out in front`;
-}
 
 export function Leaderboard({ state }) {
   const rise = !transitionsOn(); // a slide transition already brings the rows in
@@ -117,10 +105,11 @@ export function Leaderboard({ state }) {
   }, []); // once per scoreboard
 
   return (
-    <section className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] justify-items-center gap-[3vh] pt-[1vh]" aria-labelledby="board-title">
+    <section className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] justify-items-center gap-[3vh] pt-[1vh]" aria-labelledby="board-title">
       <header className="grid justify-items-center gap-[1.2vh] text-center">
-        <p className="rounded-full bg-ink px-[0.9em] py-[0.15em] text-[clamp(0.85rem,1.25vw,1.4rem)] font-semibold text-paper">
+        <p className="relative rounded-full bg-ink px-[0.9em] py-[0.15em] text-[clamp(0.85rem,1.25vw,1.4rem)] font-semibold text-paper">
           {left === 1 ? 'Scoreboard · one question left' : 'Scoreboard'}
+          <PausedPill paused={state.paused} className="absolute top-0 left-full ml-[0.6em] text-[1em]" />
         </p>
         <h1 id="board-title" className="font-display text-[clamp(1.8rem,3.8vw,4.6rem)] leading-none text-balance">
           {headline(state)}
@@ -180,7 +169,6 @@ export function Leaderboard({ state }) {
           );
         })}
       </ol>
-      <StepBar clock={state} />
     </section>
   );
 }

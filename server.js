@@ -14,7 +14,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const DEV = process.argv.includes('--dev'); // npm run dev: serve the client through Vite with live reload
 const DIST = path.join(ROOT, 'dist');
 const BOOT_ID = randomUUID(); // pages reload when this changes, so nobody keeps running an old version
-const INTRO_MS = 4000; // question is shown alone before answers open
+const INTRO_MS = 3000; // question is shown alone before answers open
 const MAX_NAME_LENGTH = 16;
 const LEADERBOARD_SIZE = 5;
 

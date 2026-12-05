@@ -58,7 +58,7 @@ export function CharacterGrid({ taken, mine = null, picking = null, onPick }) {
                   </span>
                 )}
                 {chosen && (
-                  <span aria-hidden="true" className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full border-2 border-ink bg-bow text-paper shadow-drop-sm">
+                  <span aria-hidden="true" className="absolute -top-2 -right-2 grid size-6 animate-badge-in place-items-center rounded-full border-2 border-ink bg-bow text-paper shadow-drop-sm">
                     <CheckIcon className="w-3.5" />
                   </span>
                 )}

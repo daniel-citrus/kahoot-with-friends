@@ -4,7 +4,10 @@ import { msLeft } from '../shared/socket.js';
 import { LETTERS } from '../shared/format.js';
 import { OPTION_COLORS } from '../shared/palette.js';
 import { dispatch, hostTimeLow } from '../anim/index.ts';
-import { CheckIcon } from '../shared/Marks.jsx';
+import { joinWords } from '@lib/questions.js';
+import { BoltIcon, CheckIcon, FlameIcon } from '../shared/Marks.jsx';
+import { prefersReducedMotion } from '../shared/hooks.js';
+import { PausedPill } from './PausedPill.jsx';
 import { Rail } from './Rail.jsx';
 import { play } from './sounds.js';
 import { StepBar } from './StepBar.jsx';
@@ -29,8 +32,11 @@ export function Round({ state }) {
 
   return (
     <section className="grid min-h-0 grid-cols-[minmax(0,1fr)_clamp(220px,20vw,380px)] gap-[2.4vw]">
-      <div className={`grid min-h-0 gap-[2.4vh] ${intro ? 'grid-rows-[1fr_auto] items-center' : 'grid-rows-[auto_1fr_auto_auto]'}`}>
-        <QuestionSign key={q.index} q={q} intro={intro} />
+      <div className={`grid min-h-0 gap-[2.4vh] ${intro ? 'grid-rows-[1fr_auto] items-center' : 'grid-rows-[auto_1fr_auto]'}`}>
+        <QuestionSign key={q.index} q={q} intro={intro}>
+          <PausedPill paused={state.paused} className="absolute bottom-0 left-[1.6vw] translate-y-1/2" />
+          {revealed && <Callouts state={state} />}
+        </QuestionSign>
         {intro ? (
           <StepBar clock={state} />
         ) : (
@@ -44,7 +50,6 @@ export function Round({ state }) {
               )}
             </div>
             <Options q={q} revealed={revealed} />
-            {revealed && <StepBar clock={state} />}
           </>
         )}
       </div>
@@ -53,11 +58,12 @@ export function Round({ state }) {
   );
 }
 
-// The question hangs on a cream sign, with its type on a tab at the top.
-function QuestionSign({ q, intro }) {
+// The question hangs on a cream sign, with its type on a tab at the top. When the answers open it
+// glides from the middle of the screen up above them (question-sign in styles.css).
+function QuestionSign({ q, intro, children }) {
   return (
     <header
-      className={`relative mt-[1.4vh] w-full rounded-[22px] border-4 border-ink bg-paper px-[2.4vw] pt-[2.6vh] pb-[2.2vh] shadow-[0_8px_0_var(--color-ink)] ${intro && !transitionsOn() ? 'animate-intro-in' : ''}`}
+      className={`question-sign relative mt-[1.4vh] w-full rounded-[22px] border-4 border-ink bg-paper px-[2.4vw] pt-[2.6vh] pb-[2.2vh] shadow-[0_8px_0_var(--color-ink)] ${intro && !transitionsOn() ? 'animate-intro-in' : ''}`}
     >
       <p className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[55%] rounded-full bg-ink px-[0.9em] py-[0.15em] text-[clamp(0.85rem,1.25vw,1.4rem)] font-semibold whitespace-nowrap text-paper">
         {TYPE_LABELS[q.type]}
@@ -67,7 +73,44 @@ function QuestionSign({ q, intro }) {
       >
         {q.text}
       </h1>
+      {children}
     </header>
+  );
+}
+
+const CALLOUT_AT = 1.8; // seconds into the reveal, once the points have merged into the scores (Rail.jsx)
+
+// The reveal's second beat: one or two callouts stamped onto the sign's corner. Who was fastest and
+// any streak of three or more, everyone getting it, nobody getting it, or a poll's winner.
+function Callouts({ state }) {
+  const q = state.question;
+  const results = state.players.filter((p) => p.result);
+  const right = results.filter((p) => p.result.correct);
+  const items = [];
+  if (q.type === 'poll') {
+    if (q.pollTop) items.push({ key: 'poll', look: 'bg-paper', text: `Most votes: ${q.pollTop}` });
+  } else if (right.length === 0) {
+    items.push({ key: 'none', look: 'bg-paper', text: 'Tough one! Nobody got it' });
+  } else {
+    if (right.length === results.length && results.length > 1) items.push({ key: 'all', look: 'bg-cactus', text: 'Everyone got it!' });
+    const fastest = right.filter((p) => p.result.fastest);
+    if (fastest.length) items.push({ key: 'fast', look: 'bg-star', icon: <BoltIcon className="w-[1em] flex-none" />, text: `Fastest: ${joinWords(fastest.map((p) => p.name))}` });
+    const hot = right.filter((p) => p.streak >= 3).sort((a, b) => b.streak - a.streak)[0];
+    if (hot) items.push({ key: 'streak', look: 'bg-melody', icon: <FlameIcon className="w-[0.9em] flex-none" />, text: `${hot.name}: ${hot.streak} in a row` });
+  }
+  return (
+    <ul className="absolute right-[1.6vw] bottom-0 flex max-w-[70%] translate-y-1/2 justify-end gap-[0.6vw] text-[clamp(0.85rem,1.25vw,1.4rem)]">
+      {items.slice(0, 2).map((item, i) => (
+        <li
+          key={item.key}
+          style={{ animationDelay: `${CALLOUT_AT + i * 0.15}s` }}
+          className={`flex min-w-0 animate-stamp items-center gap-[0.35em] rounded-full border-3 border-ink px-[0.8em] py-[0.15em] font-semibold whitespace-nowrap shadow-drop-sm ${item.look}`}
+        >
+          {item.icon}
+          <span className="truncate">{item.text}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -83,6 +126,7 @@ function Timer({ clock }) {
     if (lowest.current !== null && seconds < lowest.current && seconds > 0 && seconds <= 5) {
       play('tick');
       dispatch(hostTimeLow(clock, seconds)); // players still thinking get more and more nervous
+      if (!prefersReducedMotion()) number.current.animate([{ scale: 1.1 }, { scale: 1 }], { duration: 160, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     }
     lowest.current = Math.min(lowest.current ?? seconds, seconds);
     number.current.textContent = seconds;
@@ -90,14 +134,17 @@ function Timer({ clock }) {
     ring.current.dataset.urgent = seconds <= 5;
   });
   return (
-    <div
-      ref={ring}
-      className="@container grid aspect-square w-[min(clamp(110px,11vw,220px),calc(100cqh-8px))] place-items-center rounded-full border-4 border-ink shadow-[0_7px_0_var(--color-ink)] timer-ring data-[urgent=true]:[--ring:var(--color-bow)]"
-    >
-      <span
-        ref={number}
-        className="grid aspect-square w-[72%] place-items-center rounded-full border-4 border-ink bg-paper pt-[0.04em] text-[34cqw] leading-none numerals"
-      />
+    // Faded while the game is paused, since its clock has stopped
+    <div className={`transition-opacity duration-200 ${clock.paused ? 'opacity-45' : ''}`}>
+      <div
+        ref={ring}
+        className="@container grid aspect-square w-[min(clamp(110px,11vw,220px),calc(100cqh-8px))] animate-pop-in place-items-center rounded-full border-4 border-ink shadow-[0_7px_0_var(--color-ink)] timer-ring data-[urgent=true]:[--ring:var(--color-bow)]"
+      >
+        <span
+          ref={number}
+          className="grid aspect-square w-[72%] place-items-center rounded-full border-4 border-ink bg-paper pt-[0.04em] text-[34cqw] leading-none numerals"
+        />
+      </div>
     </div>
   );
 }
@@ -208,12 +255,12 @@ function Options({ q, revealed }) {
     );
   } else if (q.type === 'order' && revealed) {
     // Lay the options out in the right sequence, numbered, keeping each one's color.
-    tiles = correct.map((option, place) => <Tile key={option} index={option} mark={place + 1} text={q.options[option]} state="placed" />);
+    tiles = correct.map((option, place) => <Tile key={option} order={place} index={option} mark={place + 1} text={q.options[option]} state="placed" />);
   } else {
     tiles = q.options.map((text, i) => {
       let state = null;
       if (revealed && q.type !== 'poll') state = correct.includes(i) ? 'right' : 'wrong';
-      return <Tile key={i} index={i} mark={LETTERS[i]} text={text} state={state} />;
+      return <Tile key={i} order={i} index={i} mark={LETTERS[i]} text={text} state={state} />;
     });
   }
   return (
@@ -223,14 +270,16 @@ function Options({ q, revealed }) {
   );
 }
 
-function Tile({ index = 0, mark, text, state = null, prompt = false, note = null }) {
+// Tiles rise in one after another (`order`) as the answers open; the right one pops on the reveal.
+function Tile({ index = 0, order = 0, mark, text, state = null, prompt = false, note = null }) {
   let look = `border-ink shadow-drop ${OPTION_COLORS[index].tile}`;
   if (prompt) look = `border-ink shadow-drop text-ink ${state === 'right' ? 'bg-cactus' : 'bg-paper'}`;
   else if (state === 'wrong') look = 'border-ink/30 bg-paper/60 text-ink/50 shadow-[0_6px_0_rgb(59_30_28/0.25)]';
 
   return (
     <li
-      className={`flex min-h-[11vh] items-center gap-[0.6em] rounded-[18px] border-3 py-[0.5em] pr-[0.9em] pl-[0.5em] leading-[1.1] font-semibold transition-colors duration-300 ${look} ${prompt ? 'col-span-2 justify-center' : ''} ${state === 'right' ? 'animate-right-pop' : ''}`}
+      style={{ animationDelay: state === 'right' ? undefined : `${order * 60}ms` }}
+      className={`flex min-h-[11vh] items-center gap-[0.6em] rounded-[18px] border-3 py-[0.5em] pr-[0.9em] pl-[0.5em] leading-[1.1] font-semibold transition-colors duration-300 ${look} ${prompt ? 'col-span-2 justify-center' : ''} ${state === 'right' ? 'animate-right-pop' : 'animate-rise-in'}`}
     >
       <span
         aria-hidden="true"

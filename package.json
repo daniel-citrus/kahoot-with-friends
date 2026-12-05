@@ -11,7 +11,7 @@
     "setup": "node setup.js",
     "share": "vite build && node share.js",
     "typecheck": "tsc",
-    "test": "node --test client/src/anim/*.test.ts"
+    "test": "node --test client/src/anim/*.test.ts client/src/host/*.test.js"
   },
   "engines": {
     "node": ">=20"

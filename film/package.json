@@ -1,0 +1,32 @@
+{
+  "name": "pop-quiz-film",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio",
+    "render:pop-quiz": "remotion render PopQuizFilm out/pop-quiz/film.mp4",
+    "render:pop-quiz:loop": "remotion render PopQuizLoop out/pop-quiz/loop.mp4",
+    "capture:pop-quiz": "tsx projects/pop-quiz/capture.ts",
+    "capture:gameplay": "tsx projects/pop-quiz/capture-gameplay.ts",
+    "capture:gameplay-10": "tsx projects/pop-quiz/capture-gameplay-10.ts",
+    "capture:gameplay-5": "tsx projects/pop-quiz/capture-gameplay-5.ts",
+    "mezzanine:pop-quiz": "tsx lib/mezzanine.ts pop-quiz",
+    "check-geometry": "tsx lib/check-geometry.ts",
+    "check-webgl": "tsx lib/check-webgl.ts",
+    "contact-sheet": "tsx lib/contact-sheet.ts"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.425",
+    "@remotion/media-utils": "^4.0.425",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "remotion": "^4.0.425"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "playwright": "^1.58.2",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.0"
+  }
+}

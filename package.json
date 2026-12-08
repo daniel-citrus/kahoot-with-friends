@@ -8,8 +8,8 @@
     "start": "vite build && node server.js",
     "dev": "node --watch-path=server.js --watch-path=lib server.js --dev",
     "build": "vite build",
-    "setup": "node setup.js",
-    "share": "vite build && node share.js",
+    "setup": "node scripts/setup.js",
+    "share": "vite build && node scripts/share.js",
     "typecheck": "tsc",
     "test": "node --test client/src/anim/*.test.ts client/src/host/*.test.js"
   },

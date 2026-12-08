@@ -6,7 +6,7 @@ import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { ROOT, QUIZ_DIR, loadConfig, readBanks } from './lib/store.js';
+import { ROOT, DATA_DIR, QUIZ_DIR, loadConfig, readBanks } from './lib/store.js';
 import { cleanAnswer, isRight, joinWords, playable } from './lib/questions.js';
 import { CHARACTERS, characterById } from './lib/characters.js';
 
@@ -18,7 +18,7 @@ const OPENING_MS = 5500; // the title screen before the first question
 const INTRO_MS = 3000; // question is shown alone before answers open
 const MAX_NAME_LENGTH = 16;
 const LEADERBOARD_SIZE = 5;
-const PODIUM_SIZE = 16; // the final results show everyone in a room of up to 16 (one per character)
+const PODIUM_SIZE = 16; // the final results show everyone in a room of up to 16
 
 // ---------- Network ----------
 
@@ -79,7 +79,7 @@ const game = {
   players: new Map(),
 };
 
-// The title and auto-advance timings from config.json. New timings apply from the next answer
+// The title and auto-advance timings from data/config.json. New timings apply from the next answer
 // or scoreboard.
 function applyConfig({ title, revealSeconds, leaderboardSeconds }) {
   game.title = title;
@@ -547,7 +547,7 @@ function scheduleReload() {
   }, 150);
 }
 fs.watch(QUIZ_DIR, scheduleReload);
-fs.watch(ROOT, (_event, file) => {
+fs.watch(DATA_DIR, (_event, file) => {
   if (file === 'config.json') scheduleReload();
 });
 

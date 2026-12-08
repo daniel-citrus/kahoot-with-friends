@@ -1,7 +1,7 @@
 // Terminal editor for the game title and question banks. Run with: npm run setup
 import readline from 'node:readline';
-import { MAX_AUTO_SECONDS, MAX_TITLE_LENGTH, deleteBank, loadConfig, newBankId, readBanks, saveBank, saveConfig } from './lib/store.js';
-import { MAX_OPTIONS, MAX_SECONDS, MIN_SECONDS, TYPES, answerText, parseNumber, secondsFor, typeOf } from './lib/questions.js';
+import { MAX_AUTO_SECONDS, MAX_TITLE_LENGTH, deleteBank, loadConfig, newBankId, readBanks, saveBank, saveConfig } from '../lib/store.js';
+import { MAX_OPTIONS, MAX_SECONDS, MIN_SECONDS, TYPES, answerText, parseNumber, secondsFor, typeOf } from '../lib/questions.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const TYPE_KEYS = Object.keys(TYPES);
@@ -147,7 +147,7 @@ async function newBank() {
   if (!title) return;
   const bank = { id: newBankId(title), title, questions: [] };
   saveBank(bank);
-  say(green(`Created "${title}" in quizzes/${bank.id}.json. Add its first question.`));
+  say(green(`Created "${title}" in data/quizzes/${bank.id}.json. Add its first question.`));
   await addQuestions(bank);
   await bankMenu(bank);
 }

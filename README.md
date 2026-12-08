@@ -64,7 +64,7 @@ To set only the title: `npm run setup -- --title "Friday Trivia"`
 
 The setup tool writes plain JSON, so you can also edit these files by hand.
 
-`config.json`:
+`data/config.json`:
 
 ```json
 { "title": "Pop Quiz", "revealSeconds": 8, "leaderboardSeconds": 6 }
@@ -75,7 +75,7 @@ The setup tool writes plain JSON, so you can also edit these files by hand.
 
 Set either to 0 to wait for the host instead. Each question's own time limit is its `time`, below.
 
-`quizzes/<name>.json`, one file per question bank:
+`data/quizzes/<name>.json`, one file per question bank:
 
 ```json
 {
@@ -132,9 +132,9 @@ npm run typecheck # the animation code is TypeScript; this checks it (Vite compi
 
 - `server.js`: the game: phases, timers, scoring and the Socket.IO events
 - `lib/questions.js`: question types: checking, shuffling and grading (shared by the server, the setup tool and the phones)
-- `lib/store.js`: reading and writing `config.json` and `quizzes/`
+- `lib/store.js`: reading and writing `data/config.json` and `data/quizzes/`
 - `lib/characters.js`: the characters players pick from. Each one's picture is `client/public/characters/<id>.webp` (320×320 with a transparent background); add both to add a character. It moves like a typical character until you give it a personality in `client/src/anim/personalities.ts` (and where it sits in its picture in `bounds.ts`, for its crown and shadow).
-- `setup.js`: the terminal setup tool
+- `scripts/setup.js`: the terminal setup tool
 - `client/`: the React + Tailwind app. `host.html` is the big screen, `index.html` the phone. Colors, fonts and animations are in `client/src/styles.css`.
 - `client/src/anim/`: the character animations, built with [GSAP](https://gsap.com):
   - `cues.ts` turns each new game state into animation events by comparing it with the one before, like `sounds.js` does for sounds, so a resent state or a reconnect replays nothing. `director.ts` hands each event to that player's character, waiting a moment if it hasn't appeared yet and dropping events it has already played.

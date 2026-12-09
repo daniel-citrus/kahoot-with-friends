@@ -1,18 +1,36 @@
 # Pop Quiz
 
-Trivia on a big screen; phones join over Wi‑Fi via QR code. Node 20+, no database or accounts.
+Trivia on a big screen; phones join by QR code, on your Wi‑Fi or from anywhere. Node 20+, no database or accounts.
 
 ## Quick start
 
 ```sh
 npm install
+```
+
+Then start it one of two ways, and leave the terminal open.
+
+### Everyone on the same Wi‑Fi
+
+```sh
 npm start
 ```
 
-Leave the terminal open.
+Phones connect straight to your computer over the local network.
+
+### Players on other networks (mobile data, guest or another Wi‑Fi)
+
+```sh
+brew install cloudflared   # once; other systems: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
+npm run share
+```
+
+Opens a free Cloudflare tunnel (no account needed) and points the QR code at its public `trycloudflare.com` address. The address is new each run, and anyone with it can open `/host`.
+
+### Play
 
 1. Open **http://localhost:3000/host** on the TV or laptop.
-2. Players on the **same Wi‑Fi** scan the QR code (or use **Join address**), pick a name and character.
+2. Players scan the QR code (or use **Join address**), pick a name and character.
 3. Choose **Sample quiz** → **Start quiz**.
 
 The round auto-advances (question → reveal → scoreboard). **Next** in the corner (or Space / Enter / →) skips ahead. **P** pauses; **End game** (bottom left) jumps to final scores.
@@ -40,8 +58,8 @@ Question types: `single`, `multiple`, `truefalse`, `text`, `number`, `order`, `p
 
 | Problem | Fix |
 | --- | --- |
-| Phone won’t connect | Same Wi‑Fi (not guest). On macOS, allow Node through the firewall. |
-| Players off Wi‑Fi | `npm run share` (needs [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/): `brew install cloudflared`). New public URL each run; anyone with the link can open `/host`. |
+| Phone won’t connect | Same Wi‑Fi (not guest). On macOS, allow Node through the firewall. Or use `npm run share`. |
+| `npm run share` fails | Cloudflare sometimes turns away new tunnels; try again in a few minutes. |
 | Wrong QR address | `HOST_IP=192.168.1.20 npm start` |
 | Port in use | `PORT=3001 npm start` |
 

@@ -2,6 +2,8 @@
 
 Trivia on a big screen; phones join by QR code, on your Wi‑Fi or from anywhere. Node 20+, no database or accounts.
 
+https://github.com/user-attachments/assets/51eae1a0-9cf5-43aa-ab8d-5ae650ff7e5f
+
 ## Quick start
 
 ```sh
